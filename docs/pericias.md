@@ -70,87 +70,88 @@ Tabela passada por Arthur Baldo em 7 de novembro de 2026. Cada estágio soma ao 
 | 3 | Esquiva | `esquiva` | Destreza | Sair do caminho de um ataque ou perigo. |
 | 4 | Aparar | `aparar` | Tração | Bloquear ou desviar um golpe com arma ou escudo. |
 | 5 | Arremesso | `arremesso` | Tração | Lançar objetos e armas de arremesso com precisão. |
+| 6 | Bloqueio | `bloqueio` | Tração | Firmar a postura e segurar um golpe com o corpo, a arma ou o escudo. |
 
 ### Magia
 
 | Nº | Perícia | Chave | Atributo | Descrição sugerida |
 | --- | --- | --- | --- | --- |
-| 6 | Encantar | `encantar` | Determinação | Imbuir objetos com efeitos mágicos. |
-| 7 | Canalização mágica | `canalizacaoMagica` | Determinação | Conduzir mana pelo corpo ou por um objeto com estabilidade. |
-| 8 | Controle de mana | `controleMana` | Determinação | Dosar a mana e evitar desperdício ou descontrole. |
-| 9 | Ritualística | `ritualistica` | Determinação | Conduzir rituais e entender seus círculos e etapas. |
-| 10 | Identificação mágica | `identificacaoMagica` | Genialidade | Reconhecer magias, encantamentos e seus efeitos. |
-| 11 | Extração de núcleo | `extracaoNucleo` | Genialidade | Retirar o núcleo de uma criatura sem danificá-lo. |
-| 12 | Resistência espiritual | `resistenciaEspiritual` | Determinação | Resistir a influências sobre a mente e o espírito. |
+| 7 | Encantar | `encantar` | Determinação | Imbuir objetos com efeitos mágicos. |
+| 8 | Canalização mágica | `canalizacaoMagica` | Determinação | Conduzir mana pelo corpo ou por um objeto com estabilidade. |
+| 9 | Controle de mana | `controleMana` | Determinação | Dosar a mana e evitar desperdício ou descontrole. |
+| 10 | Ritualística | `ritualistica` | Determinação | Conduzir rituais e entender seus círculos e etapas. |
+| 11 | Identificação mágica | `identificacaoMagica` | Genialidade | Reconhecer magias, encantamentos e seus efeitos. |
+| 12 | Extração de núcleo | `extracaoNucleo` | Genialidade | Retirar o núcleo de uma criatura sem danificá-lo. |
+| 13 | Resistência espiritual | `resistenciaEspiritual` | Determinação | Resistir a influências sobre a mente e o espírito. |
 
 ### Físicas e movimentação
 
 | Nº | Perícia | Chave | Atributo | Descrição sugerida |
 | --- | --- | --- | --- | --- |
-| 13 | Acrobacia | `acrobacia` | Destreza | Saltar, rolar e fazer manobras corporais. |
-| 14 | Escalada | `escalada` | Destreza | Subir muros, árvores e encostas. |
-| 15 | Natação | `natacao` | Destreza | Nadar, mergulhar e resistir a correntezas. |
-| 16 | Corrida | `corrida` | Destreza | Correr rápido e manter o ritmo em perseguições. |
-| 17 | Equilíbrio | `equilibrio` | Destreza | Manter-se de pé em superfícies estreitas ou instáveis. |
-| 18 | Furtividade | `furtividade` | Destreza | Mover-se sem ser visto ou ouvido. |
-| 19 | Sobrevivência | `sobrevivencia` | Genialidade | Achar abrigo, água e caminho em ambientes hostis. |
+| 14 | Acrobacia | `acrobacia` | Destreza | Saltar, rolar e fazer manobras corporais. |
+| 15 | Escalada | `escalada` | Destreza | Subir muros, árvores e encostas. |
+| 16 | Natação | `natacao` | Destreza | Nadar, mergulhar e resistir a correntezas. |
+| 17 | Corrida | `corrida` | Destreza | Correr rápido e manter o ritmo em perseguições. |
+| 18 | Equilíbrio | `equilibrio` | Destreza | Manter-se de pé em superfícies estreitas ou instáveis. |
+| 19 | Furtividade | `furtividade` | Destreza | Mover-se sem ser visto ou ouvido. |
+| 20 | Sobrevivência | `sobrevivencia` | Genialidade | Achar abrigo, água e caminho em ambientes hostis. |
 
 ### Conhecimento
 
 | Nº | Perícia | Chave | Atributo | Descrição sugerida |
 | --- | --- | --- | --- | --- |
-| 20 | História | `historia` | Genialidade | Conhecer eventos, povos e figuras do passado. |
-| 21 | Geografia | `geografia` | Genialidade | Conhecer regiões, rotas, climas e mapas. |
-| 22 | Religião | `religiao` | Determinação | Conhecer crenças, cultos, ritos e símbolos sagrados. |
-| 23 | Mitologia | `mitologia` | Genialidade | Conhecer lendas, deuses e contos antigos. |
-| 24 | Investigação | `investigacao` | Genialidade | Procurar pistas e deduzir o que aconteceu. |
-| 25 | Medicina | `medicina` | Genialidade | Diagnosticar e tratar ferimentos e doenças sem magia. |
-| 26 | Alquimia | `alquimia` | Genialidade | Identificar e preparar poções, venenos e reagentes. |
-| 27 | Engenharia | `engenharia` | Genialidade | Projetar, entender e consertar máquinas e mecanismos. |
-| 28 | Arquitetura | `arquitetura` | Genialidade | Entender construções, estruturas e seus pontos fracos. |
-| 29 | Matemática | `matematica` | Genialidade | Fazer cálculos e resolver problemas lógicos. |
-| 30 | Linguística | `linguistica` | Genialidade | Entender idiomas, dialetos e escritas desconhecidas. |
-| 31 | Estratégia militar | `estrategiaMilitar` | Genialidade | Planejar batalhas e ler táticas inimigas. |
-| 32 | Tecnologia | `tecnologia` | Genialidade | Entender e operar dispositivos avançados. |
+| 21 | História | `historia` | Genialidade | Conhecer eventos, povos e figuras do passado. |
+| 22 | Geografia | `geografia` | Genialidade | Conhecer regiões, rotas, climas e mapas. |
+| 23 | Religião | `religiao` | Determinação | Conhecer crenças, cultos, ritos e símbolos sagrados. |
+| 24 | Mitologia | `mitologia` | Genialidade | Conhecer lendas, deuses e contos antigos. |
+| 25 | Investigação | `investigacao` | Genialidade | Procurar pistas e deduzir o que aconteceu. |
+| 26 | Medicina | `medicina` | Genialidade | Diagnosticar e tratar ferimentos e doenças sem magia. |
+| 27 | Alquimia | `alquimia` | Genialidade | Identificar e preparar poções, venenos e reagentes. |
+| 28 | Engenharia | `engenharia` | Genialidade | Projetar, entender e consertar máquinas e mecanismos. |
+| 29 | Arquitetura | `arquitetura` | Genialidade | Entender construções, estruturas e seus pontos fracos. |
+| 30 | Matemática | `matematica` | Genialidade | Fazer cálculos e resolver problemas lógicos. |
+| 31 | Linguística | `linguistica` | Genialidade | Entender idiomas, dialetos e escritas desconhecidas. |
+| 32 | Estratégia militar | `estrategiaMilitar` | Genialidade | Planejar batalhas e ler táticas inimigas. |
+| 33 | Tecnologia | `tecnologia` | Genialidade | Entender e operar dispositivos avançados. |
 
 ### Sociais
 
 | Nº | Perícia | Chave | Atributo | Descrição sugerida |
 | --- | --- | --- | --- | --- |
-| 33 | Intimidação | `intimidacao` | Encanto | Impor medo por presença ou ameaça. |
-| 34 | Enganação | `enganacao` | Encanto | Mentir e convencer alguém do que é falso. |
-| 35 | Atuação | `atuacao` | Encanto | Interpretar um papel ou emoção de forma convincente. |
-| 36 | Etiqueta | `etiqueta` | Encanto | Seguir costumes e se portar bem em cada meio social. |
-| 37 | Liderança | `lideranca` | Encanto | Inspirar e coordenar um grupo. |
-| 38 | Interrogatório | `interrogatorio` | Encanto | Extrair informação de quem não quer falar. |
-| 39 | Sedução | `seducao` | Encanto | Usar charme e atração para influenciar alguém. |
-| 40 | Negociação | `negociacao` | Encanto | Barganhar preços, acordos e tréguas. |
-| 41 | Disfarce | `disfarce` | Encanto | Mudar a aparência para se passar por outra pessoa. |
-| 42 | Domesticação | `domesticacao` | Encanto | Acalmar, treinar e conduzir animais. |
+| 34 | Intimidação | `intimidacao` | Encanto | Impor medo por presença ou ameaça. |
+| 35 | Enganação | `enganacao` | Encanto | Mentir e convencer alguém do que é falso. |
+| 36 | Atuação | `atuacao` | Encanto | Interpretar um papel ou emoção de forma convincente. |
+| 37 | Etiqueta | `etiqueta` | Encanto | Seguir costumes e se portar bem em cada meio social. |
+| 38 | Liderança | `lideranca` | Encanto | Inspirar e coordenar um grupo. |
+| 39 | Interrogatório | `interrogatorio` | Encanto | Extrair informação de quem não quer falar. |
+| 40 | Sedução | `seducao` | Encanto | Usar charme e atração para influenciar alguém. |
+| 41 | Negociação | `negociacao` | Encanto | Barganhar preços, acordos e tréguas. |
+| 42 | Disfarce | `disfarce` | Encanto | Mudar a aparência para se passar por outra pessoa. |
+| 43 | Domesticação | `domesticacao` | Encanto | Acalmar, treinar e conduzir animais. |
 
 ### Exploração e utilidade
 
 | Nº | Perícia | Chave | Atributo | Descrição sugerida |
 | --- | --- | --- | --- | --- |
-| 43 | Rastreamento | `rastreamento` | Determinação | Seguir pegadas e sinais de passagem. |
-| 44 | Caça | `caca` | Genialidade | Localizar, emboscar e abater presas. |
-| 45 | Arrombamento | `arrombamento` | Destreza | Abrir fechaduras e passar por trancas. |
-| 46 | Truques | `truques` | Destreza | Fazer prestidigitação e pequenos golpes de mão. |
-| 47 | Pilotagem | `pilotagem` | Destreza | Conduzir veículos e embarcações. |
-| 48 | Sorte | `sorte` | — | Contar com o acaso quando nenhuma outra perícia se aplica. |
+| 44 | Rastreamento | `rastreamento` | Determinação | Seguir pegadas e sinais de passagem. |
+| 45 | Caça | `caca` | Genialidade | Localizar, emboscar e abater presas. |
+| 46 | Arrombamento | `arrombamento` | Destreza | Abrir fechaduras e passar por trancas. |
+| 47 | Truques | `truques` | Destreza | Fazer prestidigitação e pequenos golpes de mão. |
+| 48 | Pilotagem | `pilotagem` | Destreza | Conduzir veículos e embarcações. |
+| 49 | Sorte | `sorte` | — | Contar com o acaso quando nenhuma outra perícia se aplica. |
 
 ### Profissões e ofícios
 
 | Nº | Perícia | Chave | Atributo | Descrição sugerida |
 | --- | --- | --- | --- | --- |
-| 49 | Profissão | `profissao` | Genialidade | Exercer um ofício escolhido pelo personagem. |
-| 50 | Música | `musica` | Determinação | Tocar instrumentos, cantar e compor. |
-| 51 | Dança | `danca` | Destreza | Dançar com técnica, em apresentações ou eventos. |
-| 52 | Escultura | `escultura` | Determinação | Criar e avaliar obras em pedra, madeira ou argila. |
-| 53 | Criptografia | `criptografia` | Genialidade | Criar e decifrar códigos e mensagens secretas. |
-| 54 | Conhecimento de criaturas | `conhecimentoCriaturas` | Genialidade | Identificar criaturas, seus hábitos e fraquezas. |
-| 55 | Conhecimento de artefatos | `conhecimentoArtefatos` | Genialidade | Reconhecer artefatos, sua origem e sua função. |
-| 56 | Metalúrgica | `metalurgica` | Genialidade | Trabalhar metais e forjar peças. |
+| 50 | Profissão | `profissao` | Genialidade | Exercer um ofício escolhido pelo personagem. |
+| 51 | Música | `musica` | Determinação | Tocar instrumentos, cantar e compor. |
+| 52 | Dança | `danca` | Destreza | Dançar com técnica, em apresentações ou eventos. |
+| 53 | Escultura | `escultura` | Determinação | Criar e avaliar obras em pedra, madeira ou argila. |
+| 54 | Criptografia | `criptografia` | Genialidade | Criar e decifrar códigos e mensagens secretas. |
+| 55 | Conhecimento de criaturas | `conhecimentoCriaturas` | Genialidade | Identificar criaturas, seus hábitos e fraquezas. |
+| 56 | Conhecimento de artefatos | `conhecimentoArtefatos` | Genialidade | Reconhecer artefatos, sua origem e sua função. |
+| 57 | Metalúrgica | `metalurgica` | Genialidade | Trabalhar metais e forjar peças. |
 
 ## Decisões sobre o documento do sistema
 

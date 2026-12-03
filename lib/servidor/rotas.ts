@@ -8,7 +8,7 @@ import { normalizarEnquadramento } from '../enquadramento';
 import { ehEstiloDado } from '../estilos';
 import * as R from '../regras';
 import { acaoDeCombate, combateDaRolagem, danoDaRolagem, danoNoLimite, lerHabilidade, lerRolagem, resumoDaFicha } from '../resumoFicha';
-import { exclusivosDaConta, podeUsarEstilo } from './exclusivos';
+import { exclusivosDaConta, podeUsarEstilo, podeUsarRecurso } from './exclusivos';
 import type { DanoDaRolagem, Ficha, Mensagem, PaginaChat, Papel, ResumoFicha } from '../tipos';
 import { avisarMesa } from './barramento';
 import { db } from './db';
@@ -142,6 +142,7 @@ async function fichaDoDono(id: string, usuario: UsuarioSessao) {
 }
 async function comContexto(f: LinhaFicha, usuario: UsuarioSessao): Promise<Ficha> {
   const [c] = f.campanhaId ? await db.select().from(campanhas).where(eq(campanhas.id, f.campanhaId)) : [];
+  const dualidade = await dualidadeDaFicha(f, usuario, !!c && c.mestreId === usuario.id);
   return {
     /* Fichas antigas no banco não têm os campos novos: a tela sempre recebe a ficha completa. */
     ...R.normalizar(f.dados), id: f.id, donoId: f.donoId, campanhaId: f.campanhaId, registro: f.registro, fotoV: f.fotoV, atualizado: f.atualizado,
@@ -150,8 +151,21 @@ async function comContexto(f: LinhaFicha, usuario: UsuarioSessao): Promise<Ficha
       souMestre: !!c && c.mestreId === usuario.id,
       donoNome: await nomeDe(f.donoId),
       campanha: c ? { id: c.id, nome: c.nome } : null,
+      ...(dualidade ? { dualidade } : {}),
     },
   };
+}
+/* Dualidade: o dono do recurso vê e liga; o mestre só vê quando a ficha já está ligada. Para o resto, o campo nem existe. */
+async function dualidadeDaFicha(f: LinhaFicha, usuario: UsuarioSessao, souMestre: boolean) {
+  const dono = f.donoId === usuario.id && podeUsarRecurso('dualidade', usuario.email);
+  if (!dono && !souMestre) return null;
+  const [l] = await db.select({ dualidadeId: fichas.dualidadeId }).from(fichas).where(eq(fichas.id, f.id));
+  const [outra] = l?.dualidadeId ? await db.select({ id: fichas.id, dados: fichas.dados }).from(fichas).where(and(eq(fichas.id, l.dualidadeId), eq(fichas.donoId, f.donoId))) : [];
+  if (!dono && !outra) return null;
+  const base = { outra: outra ? { id: outra.id, nome: outra.dados.nome || 'Sem nome' } : null };
+  if (!dono) return base;
+  const minhas = await db.select({ id: fichas.id, dados: fichas.dados }).from(fichas).where(and(eq(fichas.donoId, usuario.id), ne(fichas.id, f.id)));
+  return { ...base, candidatas: minhas.map(m => ({ id: m.id, nome: m.dados.nome || 'Sem nome' })) };
 }
 /* Grava comparando `atualizado`: se outra pessoa salvou no meio do caminho, relê e aplica de novo em vez de sobrescrever. */
 export async function alterarFicha(id: string, mudar: (f: LinhaFicha) => void, extras: Partial<typeof fichas.$inferInsert> = {}): Promise<LinhaFicha> {
@@ -543,10 +557,48 @@ rota('DELETE', '/api/fichas/:id', async ctx => {
   await db.batch([
     db.delete(rolagens).where(escopoFichaSolo(f.id)),
     db.delete(chavesIntegracao).where(eq(chavesIntegracao.fichaId, f.id)),
+    db.update(fichas).set({ dualidadeId: null }).where(eq(fichas.dualidadeId, f.id)),
     db.delete(fichas).where(eq(fichas.id, f.id)),
   ]);
   if (f.campanhaId) avisarMesa({ tipo: 'campanha', campanhaId: f.campanhaId });
   return { ok: true };
+});
+
+/* Liga (ou desliga, com outraId null) as duas personalidades. Só a conta dona do recurso; para as outras, a rota finge não existir. */
+rota('POST', '/api/fichas/:id/dualidade', async ctx => {
+  if (!podeUsarRecurso('dualidade', ctx.usuario.email)) throw new Erro(404, 'Rota não encontrada.');
+  const f = await fichaDoDono(ctx.params.id, ctx.usuario);
+  const outraId = ctx.corpo.outraId === null ? null : String(ctx.corpo.outraId ?? '');
+  if (outraId !== null) {
+    if (outraId === f.id) throw new Erro(400, 'Escolha outra ficha.');
+    await fichaDoDono(outraId, ctx.usuario);
+  }
+  const ligadas = [f.id, ...(outraId ? [outraId] : [])];
+  await db.batch([
+    db.update(fichas).set({ dualidadeId: null, atualizado: sql`${fichas.atualizado} + 1` }).where(or(inArray(fichas.id, ligadas), inArray(fichas.dualidadeId, ligadas))),
+    ...(outraId ? [
+      db.update(fichas).set({ dualidadeId: outraId }).where(eq(fichas.id, f.id)),
+      db.update(fichas).set({ dualidadeId: f.id }).where(eq(fichas.id, outraId)),
+    ] : []),
+  ]);
+  return { ficha: await comContexto(await fichaEditavel(f.id, ctx.usuario), ctx.usuario) };
+});
+
+/* Alterna a personalidade: em campanha, a outra ficha toma o lugar desta, e só uma das duas fica na mesa por vez. */
+rota('POST', '/api/fichas/:id/dualidade/alternar', async ctx => {
+  const f = await fichaEditavel(ctx.params.id, ctx.usuario);
+  const d = await dualidadeDaFicha(f, ctx.usuario, await mestreDaFicha(f, ctx.usuario));
+  if (!d?.outra) throw new Erro(404, 'Ficha não encontrada, ou você não tem acesso a ela.');
+  const [outra] = await db.select(colunasFicha).from(fichas).where(eq(fichas.id, d.outra.id));
+  if (f.campanhaId && outra.campanhaId !== f.campanhaId) {
+    if (outra.campanhaId) throw new Erro(409, 'A outra personalidade está em outra campanha. Retire-a de lá primeiro.');
+    await db.batch([
+      db.update(fichas).set({ campanhaId: f.campanhaId, atualizado: sql`${fichas.atualizado} + 1` }).where(eq(fichas.id, outra.id)),
+      db.update(fichas).set({ campanhaId: null, atualizado: sql`${fichas.atualizado} + 1` }).where(eq(fichas.id, f.id)),
+    ]);
+    avisarMesa({ tipo: 'campanha', campanhaId: f.campanhaId });
+  }
+  return { id: outra.id };
 });
 
 rota('POST', '/api/fichas/:id/encerrar-cena', async ctx => {

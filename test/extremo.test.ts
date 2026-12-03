@@ -35,7 +35,7 @@ describe('rolagem extrema', () => {
 describe('rolagem de combate', () => {
   it('armas, dano, a categoria Combate, Destreza e vontade são combate; o resto não', async () => {
     const { acaoDeCombate } = await import('../lib/resumoFicha');
-    for (const a of ['arma.x', 'dano.x', 'armas.leves', 'pericias.combate', 'pericias.lutaDesarmada', 'pericias.esquiva', 'pericias.aparar', 'pericias.arremesso', 'pericias.resistenciaEspiritual', 'corpo.destreza', 'mente.onipotencia'])
+    for (const a of ['arma.x', 'dano.x', 'armas.leves', 'pericias.combate', 'pericias.lutaDesarmada', 'pericias.esquiva', 'pericias.aparar', 'pericias.arremesso', 'pericias.bloqueio', 'pericias.resistenciaEspiritual', 'corpo.destreza', 'mente.onipotencia'])
       expect(acaoDeCombate(a), a).toBe(true);
     for (const a of ['pericias.historia', 'pericias.investigacao', 'corpo.tracao', 'mente.encanto', 'elementos.fogo', 'criados.e1'])
       expect(acaoDeCombate(a), a).toBe(false);

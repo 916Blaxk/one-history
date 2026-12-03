@@ -1477,3 +1477,8 @@ html[data-tema="amarelo"]{--vida:#ff1f1f;--vida-2:#ff8a00;--mana:#1f6bff;--mana-
   /* Fica só o dado da marca: o nome não cabe ao lado dos ícones e da conta. */
   .topo-marca{font-size:0;gap:0}
 }
+/* Dualidade: quase invisível de propósito, no pé da ficha. */
+.dualidade{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:24px;opacity:.18;font-size:11px;transition:opacity .2s}
+.dualidade:hover,.dualidade:focus-within{opacity:.7}
+.dualidade button{background:none;border:0;padding:2px 4px;color:var(--text-muted);font:inherit;letter-spacing:.08em;cursor:pointer}
+.dualidade select{font-size:11px}

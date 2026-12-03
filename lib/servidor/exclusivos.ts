@@ -14,3 +14,12 @@ export function podeUsarEstilo(estilo: string, email: string) {
 
 /* Os exclusivos que esta conta pode escolher. */
 export const exclusivosDaConta = (email: string) => Object.keys(DONOS).filter(id => podeUsarEstilo(id, email));
+
+/* Recursos da ficha de uma conta só. Ficam apartados dos ícones para não aparecerem na lista de dados. */
+const DONOS_RECURSO: Readonly<Record<string, string>> = {
+  dualidade: 'caioblackstar@gmail.com',
+};
+export const podeUsarRecurso = (recurso: string, email: string) => {
+  const dono = DONOS_RECURSO[recurso];
+  return !!dono && normalizarEmail(dono) === normalizarEmail(email);
+};

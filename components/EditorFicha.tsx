@@ -21,6 +21,39 @@ import type { Ficha, Mensagem } from '@/lib/tipos';
 import type { useChat } from '@/lib/useChat';
 import type { useFichaEditavel } from '@/lib/useFicha';
 
+/* Botão discreto no pé da ficha: o servidor só manda `dualidade` para a conta dona do recurso e para o mestre. */
+function Dualidade({ f, ed }: { f: Ficha; ed: ReturnType<typeof useFichaEditavel> }) {
+  const router = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const d = f.contexto.dualidade!;
+  async function alternar() {
+    try {
+      await ed.salvarAgora();
+      const { id } = await api<{ id: string }>('POST', `/api/fichas/${f.id}/dualidade/alternar`, {});
+      router.push(`/fichas/${id}`);
+    } catch (err) { toast.error(mensagem(err)); }
+  }
+  async function ligar(outraId: string | null) {
+    try {
+      const r = await api<{ ficha: Ficha }>('POST', `/api/fichas/${f.id}/dualidade`, { outraId });
+      ed.setFicha(a => a && { ...a, contexto: r.ficha.contexto });
+      setAberto(false);
+    } catch (err) { toast.error(mensagem(err)); }
+  }
+  return (
+    <div className="dualidade">
+      <button type="button" onClick={() => (d.outra && !aberto ? alternar() : setAberto(a => !a))} title={d.outra ? `Alternar para ${d.outra.nome}` : 'Ligar a outra personalidade'}>Dualidade</button>
+      {d.candidatas && <button type="button" aria-label="Escolher a outra personalidade" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>·</button>}
+      {aberto && d.candidatas && (
+        <select aria-label="Outra personalidade" value={d.outra?.id ?? ''} onChange={e => ligar(e.target.value || null)}>
+          <option value="">Nenhuma</option>
+          {d.candidatas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
+        </select>
+      )}
+    </div>
+  );
+}
+
 /* Na ordem de `NUCLEOS`: o núcleo clareia de vermelho até branco conforme o personagem avança. */
 const COR_DO_NUCLEO = ['#7a1414', '#b3201c', '#e5443a', '#b34d0f', '#e8771c', '#f6a24b', '#a8860a', '#e3bd1f', '#f7e35d', '#8e99a8', '#c3ccd6', '#e9eef2', '#ffffff'];
 
@@ -469,6 +502,7 @@ export default function EditorFicha({ f, ed, chat }: {
       <button type="button" className="menu-ficha-botao" aria-expanded={menuAberto} aria-controls="menu-ficha" aria-label={menuAberto ? 'Fechar o menu da ficha' : 'Abrir o menu da ficha'} onClick={() => setMenuAberto(a => !a)}>
         {menuAberto ? <X aria-hidden="true" /> : <LayoutGrid aria-hidden="true" />}
       </button>
+      {f.contexto.dualidade && <Dualidade f={f} ed={ed} />}
       <ChatFlutuante
         chat={chat}
         escopo={campanha ? `${campanha.nome}: todos da mesa veem` : 'Só você vê: esta ficha não está em campanha'}

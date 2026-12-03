@@ -38,6 +38,8 @@ export const fichas = sqliteTable('fichas', {
   fotoOriginal: text('foto_original'),
   fotoAjuste: text('foto_ajuste', { mode: 'json' }).$type<Enquadramento>(),
   fotoV: integer('foto_v').notNull().default(0),
+  /* A outra ficha do mesmo dono, ligada pelo recurso de conta única em exclusivos.ts. Fora de `dados` para não chegar a quem não pode ver. */
+  dualidadeId: text('dualidade_id'),
   criadoEm: integer('criado_em').notNull(),
   atualizado: integer('atualizado').notNull(),
 }, t => [index('fichas_dono').on(t.donoId), index('fichas_campanha').on(t.campanhaId)]);

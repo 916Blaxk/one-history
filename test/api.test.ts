@@ -670,7 +670,7 @@ describe('resumo da ficha', () => {
     expect(r.corpo.nome).toBe('Rael');
     expect(r.corpo.recursos[0]).toEqual({ id: 'vida', rotulo: 'Vida', atual: 25, max: 25 });
     /* Sem elemento adicionado, os cinco elementos base não viram rolagem. Sem arma no arsenal, nenhuma arma vira. */
-    expect(r.corpo.acoes).toHaveLength(62);
+    expect(r.corpo.acoes).toHaveLength(63);
     expect(r.corpo.acoes.find((a: { id: string }) => a.id === 'corpo.destreza').expressao).toBe('1d20');
     expect((await mestre.c('GET', `/api/fichas/${f.id}/resumo`)).status).toBe(200);
     expect((await colega.c('GET', `/api/fichas/${f.id}/resumo`)).status).toBe(404);
@@ -821,6 +821,45 @@ describe('chat de dados', () => {
     /* A marca fica gravada: o histórico mostra o raio no dado também depois de recarregar. */
     const chat = (await dono('GET', `/api/fichas/${f.id}/chat`)).corpo.mensagens;
     expect(chat.map((m: { combate: boolean }) => m.combate)).toEqual([true, false, true]);
+  });
+
+  it('dualidade: só a conta dona liga, e alternar troca a ficha na campanha, visível só para ela e o mestre', async () => {
+    const { mestre, jog, c, codigo } = await mesa();
+    await jog.c('POST', `/api/convites/${codigo}/entrar`);
+    /* Outra conta não vê o recurso e a rota finge não existir. */
+    const fj = await novaFicha(jog.c, { nome: 'Comum' }), fj2 = await novaFicha(jog.c);
+    expect((await jog.c('GET', `/api/fichas/${fj.id}`)).corpo.ficha.contexto.dualidade).toBeUndefined();
+    expect((await jog.c('POST', `/api/fichas/${fj.id}/dualidade`, { outraId: fj2.id })).status).toBe(404);
+
+    /* A conta dona já foi criada no teste do ícone exclusivo. */
+    const dono = cliente();
+    expect((await dono('POST', '/api/conta/entrar', { email: 'caioblackstar@gmail.com', senha: 'senha-forte-1' })).status).toBe(200);
+    expect((await dono('POST', `/api/convites/${codigo}/entrar`)).status).toBe(200);
+    const a = await novaFicha(dono, { nome: 'Luz' }), b = await novaFicha(dono, { nome: 'Sombra' });
+    expect((await dono('GET', `/api/fichas/${a.id}`)).corpo.ficha.contexto.dualidade.outra).toBeNull();
+    expect((await dono('POST', `/api/fichas/${a.id}/dualidade`, { outraId: fj.id })).status).toBe(404);
+    expect((await dono('POST', `/api/fichas/${a.id}/dualidade`, { outraId: b.id })).corpo.ficha.contexto.dualidade.outra).toEqual({ id: b.id, nome: 'Sombra' });
+    expect((await dono('GET', `/api/fichas/${b.id}`)).corpo.ficha.contexto.dualidade.outra.id).toBe(a.id);
+
+    await dono('POST', `/api/campanhas/${c.id}/fichas`, { fichaId: a.id });
+    /* O mestre vê o botão (sem poder religar); o colega de mesa nem sabe da outra ficha. */
+    const doMestre = (await mestre.c('GET', `/api/fichas/${a.id}`)).corpo.ficha.contexto.dualidade;
+    expect(doMestre).toEqual({ outra: { id: b.id, nome: 'Sombra' } });
+    const nomes = async () => (await jog.c('GET', `/api/campanhas/${c.id}`)).corpo.fichas.map((f: { nome: string }) => f.nome);
+    expect(await nomes()).toEqual(expect.arrayContaining(['Luz']));
+    expect(await nomes()).not.toContain('Sombra');
+
+    expect((await mestre.c('POST', `/api/fichas/${a.id}/dualidade/alternar`)).corpo).toEqual({ id: b.id });
+    expect(await nomes()).toContain('Sombra');
+    expect(await nomes()).not.toContain('Luz');
+    expect((await mestre.c('GET', `/api/fichas/${b.id}`)).status).toBe(200);
+    expect((await jog.c('POST', `/api/fichas/${b.id}/dualidade/alternar`)).status).toBe(404);
+    expect((await dono('POST', `/api/fichas/${b.id}/dualidade/alternar`)).corpo).toEqual({ id: a.id });
+    expect(await nomes()).toContain('Luz');
+
+    /* Apagar uma desfaz a ligação da outra. */
+    await dono('DELETE', `/api/fichas/${b.id}`);
+    expect((await dono('GET', `/api/fichas/${a.id}`)).corpo.ficha.contexto.dualidade.outra).toBeNull();
   });
 
   it('histórico da ficha e da campanha não se misturam quando a ficha muda de lugar', async () => {

@@ -103,7 +103,7 @@ describe('regras do sistema', () => {
     expect(R.manaMax({ mente: { onipotencia: 7 }, manaPerdida: 0 } as unknown as R.DadosFicha)).toBe(44);
     const f = R.normalizar({ mente: { onipotencia: 7 }, manaAtual: 44 });
     expect(f.nucleo).toBe(0);
-    expect(Object.keys(f.pericias)).toHaveLength(56);
+    expect(Object.keys(f.pericias)).toHaveLength(57);
     expect(f.pericias.sorte).toBe(0);
     expect(f.manaAtual).toBe(44);
   });
@@ -129,6 +129,15 @@ describe('regras do sistema', () => {
     expect(lerAcao(f, 'pericias.aparar')).toMatchObject({ valor: 5, vantagem: 0 });
     /* Sorte não tem atributo definido. */
     expect(lerAcao(f, 'pericias.sorte')).toMatchObject({ valor: 5, vantagem: 0 });
+  });
+
+  it('Bloqueio fica em Combate, usa Tração e rola com a vantagem dela', () => {
+    const combate = R.PERICIAS.find(c => c.categoria === 'Combate')!.itens.map(([k]) => k);
+    expect(combate).toContain('bloqueio');
+    /* Ficha antiga, sem a chave, recebe 0 sem migração. */
+    expect(R.normalizar({}).pericias.bloqueio).toBe(0);
+    const f = R.normalizar({ corpo: { tracao: 15 }, pericias: { bloqueio: 4 } });
+    expect(lerAcao(f, 'pericias.bloqueio')).toMatchObject({ valor: 4, vantagem: 1 });
   });
 
   it('rolar o próprio atributo tem a vantagem dele, sem somar o valor', () => {
@@ -228,13 +237,14 @@ describe('regras do sistema', () => {
     const chaves = R.GRUPOS.pericias.map(([k]) => k);
     expect(new Set(chaves).size).toBe(chaves.length);
     for (const k of ['encantar', 'tecnologia', 'extracaoNucleo', 'metalurgica', 'sorte']) expect(chaves).toContain(k);
-    expect(chaves).toHaveLength(56);
+    expect(chaves).toHaveLength(57);
   });
 
   it('cada perícia tem o atributo da lista do sistema, menos Combate e Sorte', () => {
     const semAtributo = R.GRUPOS.pericias.map(([k]) => k).filter(k => !R.ATRIBUTO_DA_PERICIA[k]);
     expect(semAtributo).toEqual(['combate', 'sorte']);
     expect(R.ATRIBUTO_DA_PERICIA.aparar).toBe('tracao');
+    expect(R.ATRIBUTO_DA_PERICIA.bloqueio).toBe('tracao');
     expect(R.ATRIBUTO_DA_PERICIA.religiao).toBe('onipotencia');
     expect(R.ATRIBUTO_DA_PERICIA.seducao).toBe('encanto');
   });
