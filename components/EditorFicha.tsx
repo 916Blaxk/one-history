@@ -17,6 +17,7 @@ import { api, dataCurta, mensagem, pct } from '@/lib/cliente';
 import { MOLDURA_FOTO, type Enquadramento } from '@/lib/enquadramento';
 import * as R from '@/lib/regras';
 import { expressaoDaRolagem } from '@/lib/resumoFicha';
+import { useTemaDaFicha } from '@/lib/tema';
 import type { Ficha, Mensagem } from '@/lib/tipos';
 import type { useChat } from '@/lib/useChat';
 import type { useFichaEditavel } from '@/lib/useFicha';
@@ -65,6 +66,8 @@ export default function EditorFicha({ f, ed, chat }: {
   f: Ficha; ed: ReturnType<typeof useFichaEditavel>; chat: ReturnType<typeof useChat>;
 }) {
   const router = useRouter();
+  /* Cada personalidade pode ter o próprio tema; quem não vê o recurso fica sempre no tema geral. */
+  useTemaDaFicha(f.contexto.dualidade ? f.id : null);
   const entradaFoto = useRef<HTMLInputElement>(null);
   const [fotoEscolhida, setFotoEscolhida] = useState<{ arquivo: File; original?: string; ajuste?: Enquadramento | null } | null>(null);
   const [editandoLimites, setEditandoLimites] = useState(false);

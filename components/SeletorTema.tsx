@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Check, Palette } from 'lucide-react';
 import { TEMAS, useTema } from '@/lib/tema';
 
-/* Botão de tema no topo. Abre uma lista curta com as três cores do site. */
+/* Botão de tema no topo. Abre uma lista curta com as cores do site. */
 export default function SeletorTema() {
-  const [tema, setTema] = useTema();
+  const { tema, escolher, daFicha, proprio, usarGeral } = useTema();
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
 
@@ -30,13 +30,20 @@ export default function SeletorTema() {
             <button
               key={t.id} type="button" role="menuitemradio" aria-checked={tema === t.id} className="tema-opcao"
               style={{ '--a': t.cores[0], '--b': t.cores[1] } as React.CSSProperties}
-              onClick={() => { setTema(t.id); setAberto(false); }}
+              onClick={() => { escolher(t.id); setAberto(false); }}
             >
               <span className="tema-amostra" aria-hidden="true" />
               <span className="tema-nome">{t.nome}<small>{t.desc}</small></span>
               {tema === t.id && <Check className="tema-check" aria-hidden="true" />}
             </button>
           ))}
+          {/* Na ficha com tema próprio, a escolha fica só nela. O aviso evita achar que o site inteiro mudou. */}
+          {daFicha && (
+            <p className="tema-aviso">
+              Vale só para esta ficha.
+              {proprio && <button type="button" onClick={() => { usarGeral(); setAberto(false); }}>Usar o tema geral</button>}
+            </p>
+          )}
         </div>
       )}
     </div>
