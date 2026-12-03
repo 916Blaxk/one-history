@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { Check, Palette } from 'lucide-react';
-import { TEMAS, useTema } from '@/lib/tema';
+import { TEMAS, useTema, useTemasDaConta } from '@/lib/tema';
 
 /* Botão de tema no topo. Abre uma lista curta com as cores do site. */
 export default function SeletorTema() {
   const { tema, escolher, daFicha, proprio, usarGeral } = useTema();
+  useTemasDaConta();
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
 

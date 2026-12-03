@@ -823,6 +823,25 @@ describe('chat de dados', () => {
     expect(chat.map((m: { combate: boolean }) => m.combate)).toEqual([true, false, true]);
   });
 
+  it('temas: a conta guarda o geral e o de cada ficha, e só aceita tema da lista e ficha acessível', async () => {
+    const { c } = await novaConta('Temas'), outro = await novaConta('Outro');
+    expect((await c('GET', '/api/conta/temas')).corpo.temas).toBeNull();
+    const f = await novaFicha(c, { nome: 'Luz' }), alheia = await novaFicha(outro.c, { nome: 'Sombra' });
+    expect((await c('PATCH', '/api/conta/tema', { tema: 'vinho' })).status).toBe(200);
+    expect((await c('PATCH', '/api/conta/tema', { tema: 'pervinca', fichaId: f.id })).status).toBe(200);
+    expect((await c('GET', '/api/conta/temas')).corpo.temas).toEqual({ geral: 'vinho', fichas: { [f.id]: 'pervinca' } });
+    /* Tema antigo, que saiu da lista, e ficha de outra conta são recusados. */
+    expect((await c('PATCH', '/api/conta/tema', { tema: 'laranja' })).status).toBe(400);
+    expect((await c('PATCH', '/api/conta/tema', { tema: 'vinho', fichaId: alheia.id })).status).toBe(404);
+    /* Apagar a ficha tira o tema dela na próxima gravação; null volta ao tema geral. */
+    await c('DELETE', `/api/fichas/${f.id}`);
+    const g = await novaFicha(c, { nome: 'Outra' });
+    await c('PATCH', '/api/conta/tema', { tema: 'dourado', fichaId: g.id });
+    expect((await c('GET', '/api/conta/temas')).corpo.temas).toEqual({ geral: 'vinho', fichas: { [g.id]: 'dourado' } });
+    await c('PATCH', '/api/conta/tema', { tema: null, fichaId: g.id });
+    expect((await c('GET', '/api/conta/temas')).corpo.temas).toEqual({ geral: 'vinho', fichas: {} });
+  });
+
   it('dualidade: o primeiro clique clona a ficha, e alternar troca as duas na campanha, só para a conta dona e o mestre', async () => {
     const { mestre, jog, c, codigo } = await mesa();
     await jog.c('POST', `/api/convites/${codigo}/entrar`);

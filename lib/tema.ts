@@ -6,8 +6,8 @@ import { api, buscar, mensagem } from './cliente';
 import { CHAVE_SOM } from './sons';
 import { CHAVE_TEMA, CHAVE_TEMA_FICHA, IDS_TEMA } from './temaScript';
 
-/* Preferências só de aparência, guardadas no navegador de cada pessoa: não mudam nada no jogo
-   e não precisam de coluna no banco. Quem limpar o navegador volta ao padrão. */
+/* Preferências só de aparência: não mudam nada no jogo. O som fica só no navegador;
+   os temas ficam também na conta (useTemasDaConta), para valerem em qualquer aparelho. */
 
 export type Tema = typeof IDS_TEMA[number];
 export const TEMAS: { id: Tema; nome: string; desc: string; cores: [string, string] }[] = [
@@ -82,12 +82,14 @@ export function useTema(): { tema: Tema; escolher: (t: Tema) => void; daFicha: b
     tema, daFicha, proprio,
     escolher: (t: Tema) => {
       gravar(fichaComTema ? CHAVE_TEMA_FICHA + fichaComTema : CHAVE_TEMA, t);
+      void salvarNaConta(t, fichaComTema);
       aplicarTema(t, true);
       avisar();
     },
     usarGeral: () => {
       if (!fichaComTema) return;
       gravar(CHAVE_TEMA_FICHA + fichaComTema, null);
+      void salvarNaConta(null, fichaComTema);
       aplicarTema(temaGeral(), true);
       avisar();
     },
@@ -108,6 +110,52 @@ export function useTemaDaFicha(id: string | null) {
       avisar();
     };
   }, [id]);
+}
+
+/* A conta guarda os temas para acompanhar a pessoa entre aparelhos; o navegador fica com uma cópia,
+   que o script do layout lê antes de pintar. */
+interface TemasConta { geral: string | null; fichas: Record<string, string> }
+let gravando = 0;
+let aoGravarNaConta: ((t: TemasConta) => void) | null = null;
+async function salvarNaConta(tema: Tema | null, fichaId: string | null) {
+  gravando++;
+  try {
+    const r = await api<{ temas: TemasConta }>('PATCH', '/api/conta/tema', { tema, fichaId });
+    aoGravarNaConta?.(r.temas);
+  } catch (e) {
+    toast.error(mensagem(e));
+  } finally { gravando--; }
+}
+
+/* Copia para o navegador o que está na conta. Se a conta nunca escolheu, ela recebe o que este navegador tinha. */
+export function useTemasDaConta() {
+  const { data, mutate } = useSWR<{ temas: TemasConta | null }>('/api/conta/temas', buscar, { shouldRetryOnError: false });
+  useEffect(() => {
+    aoGravarNaConta = temas => void mutate({ temas }, { revalidate: false });
+    return () => { aoGravarNaConta = null; };
+  }, [mutate]);
+  useEffect(() => {
+    if (!data || gravando) return;
+    const t = data.temas;
+    if (!t) {
+      void (async () => {
+        try { if (localStorage.getItem(CHAVE_TEMA)) await salvarNaConta(temaGeral(), null); } catch { /* Sem armazenamento: nada a enviar. */ }
+        for (const chave of chavesDeFicha()) {
+          const id = chave.slice(CHAVE_TEMA_FICHA.length), tema = temaDaFicha(id);
+          if (tema) await salvarNaConta(tema, id);
+        }
+      })();
+      return;
+    }
+    gravar(CHAVE_TEMA, t.geral);
+    for (const chave of chavesDeFicha()) if (!(chave.slice(CHAVE_TEMA_FICHA.length) in t.fichas)) gravar(chave, null);
+    for (const [id, tema] of Object.entries(t.fichas)) gravar(CHAVE_TEMA_FICHA + id, tema);
+    aplicarTema(temaAtual(), true);
+    avisar();
+  }, [data]);
+}
+function chavesDeFicha() {
+  try { return Object.keys(localStorage).filter(k => k.startsWith(CHAVE_TEMA_FICHA)); } catch { return []; }
 }
 
 /* Os sons das rolagens são preferência deste navegador: quem joga em silêncio desliga uma vez e pronto. */

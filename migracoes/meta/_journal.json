@@ -71,6 +71,13 @@
       "when": 1796300407245,
       "tag": "0009_woozy_boomerang",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796319583863,
+      "tag": "0010_brief_joshua_kane",
+      "breakpoints": true
     }
   ]
 }

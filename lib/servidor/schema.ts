@@ -14,6 +14,9 @@ export const usuarios = sqliteTable('usuarios', {
   bannerV: integer('banner_v').notNull().default(0),
   /* O ícone dos dados da pessoa (lib/estilos.ts). Único: dois jogadores nunca rolam com o mesmo. Vazio é o d20 do tema, que é de todos. */
   estiloDado: text('estilo_dado'),
+  /* Tema do site e tema próprio de cada ficha, escolhidos por esta conta. Na conta, e não só no navegador,
+     para acompanhar a pessoa entre aparelhos. Vazio: a conta nunca escolheu, e vale o que o navegador tiver. */
+  temas: text('temas', { mode: 'json' }).$type<{ geral: string | null; fichas: Record<string, string> }>(),
 }, t => [uniqueIndex('usuarios_estilo_dado').on(t.estiloDado)]);
 
 /* Guarda só o hash do token: quem ler o banco não consegue se passar por ninguém. */

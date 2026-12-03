@@ -6,6 +6,7 @@ import type { DiceRollResult } from '../../mesa/src/features/chat/dice-types';
 import { acertoCritico, rolarDanoDoAtaque } from '../critico';
 import { normalizarEnquadramento } from '../enquadramento';
 import { ehEstiloDado } from '../estilos';
+import { ehTema } from '../temaScript';
 import * as R from '../regras';
 import { acaoDeCombate, combateDaRolagem, danoDaRolagem, danoNoLimite, lerHabilidade, lerRolagem, resumoDaFicha } from '../resumoFicha';
 import { exclusivosDaConta, podeUsarEstilo, podeUsarRecurso } from './exclusivos';
@@ -421,6 +422,38 @@ rota('PATCH', '/api/conta/estilo-dado', async ctx => {
     throw e;
   }
   return { usuario: { ...usuarioPublico(ctx.usuario), estiloDado: pedido } };
+});
+
+/* Temas escolhidos pela conta. `null` quando ela nunca escolheu: o navegador então manda o que tinha guardado. */
+async function temasDaConta(id: string) {
+  const [u] = await db.select({ temas: usuarios.temas }).from(usuarios).where(eq(usuarios.id, id));
+  return u?.temas ?? null;
+}
+rota('GET', '/api/conta/temas', async ctx => {
+  const t = await temasDaConta(ctx.usuario.id);
+  if (!t) return { temas: null };
+  /* Um tema que saiu da lista some daqui, e o site cai no padrão. */
+  return { temas: { geral: ehTema(t.geral) ? t.geral : null, fichas: Object.fromEntries(Object.entries(t.fichas ?? {}).filter(([, v]) => ehTema(v))) } };
+});
+/* `fichaId` grava o tema só daquela ficha; sem ele, o tema geral. `tema` null apaga a escolha. */
+rota('PATCH', '/api/conta/tema', async ctx => {
+  const pedido: unknown = ctx.corpo.tema ?? null;
+  if (pedido !== null && !ehTema(pedido)) throw new Erro(400, 'Esse tema não existe.');
+  const tema = pedido as string | null;
+  const fichaId = ctx.corpo.fichaId == null ? null : String(ctx.corpo.fichaId);
+  if (fichaId) await fichaEditavel(fichaId, ctx.usuario);
+  const t = (await temasDaConta(ctx.usuario.id)) ?? { geral: null, fichas: {} };
+  const fichasTema = { ...(t.fichas ?? {}) };
+  if (fichaId) {
+    if (tema) fichasTema[fichaId] = tema; else delete fichasTema[fichaId];
+    /* Fichas apagadas não ficam acumulando aqui. */
+    const ids = Object.keys(fichasTema);
+    const existem = new Set((await db.select({ id: fichas.id }).from(fichas).where(inArray(fichas.id, ids))).map(l => l.id));
+    for (const id of ids) if (!existem.has(id)) delete fichasTema[id];
+  }
+  const novo = { geral: fichaId ? t.geral : tema, fichas: fichasTema };
+  await db.update(usuarios).set({ temas: novo }).where(eq(usuarios.id, ctx.usuario.id));
+  return { temas: novo };
 });
 
 rota('POST', '/api/conta/senha', async ctx => {
