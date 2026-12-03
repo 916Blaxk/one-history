@@ -77,6 +77,9 @@ export default function Armas({ armas, ataque, dano, aoMudar, aoAtacar, aoRolarD
                     <label className="rotulo" htmlFor={`a-dano-${a.id}`}>Dano</label>
                     <input id={`a-dano-${a.id}`} type="text" maxLength={40} placeholder="Ex.: 1d8+2" value={a.dano} onChange={ev => mudar(a.id, { dano: ev.target.value })} />
                   </div>
+                  <div className="campo">
+                    <label><input type="checkbox" checked={a.arremesso ?? false} onChange={ev => mudar(a.id, { arremesso: ev.target.checked })} /> Arma de arremesso</label>
+                  </div>
                   <div className="campo campo-largo">
                     <label className="rotulo" htmlFor={`a-descricao-${a.id}`}>Descrição</label>
                     <textarea id={`a-descricao-${a.id}`} maxLength={4000} value={a.descricao} onChange={ev => mudar(a.id, { descricao: ev.target.value })} />

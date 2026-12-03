@@ -394,6 +394,9 @@ describe('efeitos dos talentos', () => {
     expect(R.danoDaArma(f, arma('leve', '1d6'))).toBe('2d6+2');
     expect(R.danoDaArma(f, arma('media', '1d8+1'))).toBe('1d8+1+2');
     expect(R.danoDaArma(f, arma('leve', ''))).toBe('');
+    /* Força Bruta é só corpo a corpo: arma de arremesso fica sem o +2, e a marca sobrevive à gravação. */
+    expect(R.danoDaArma(f, { ...arma('leve', '1d6'), arremesso: true })).toBe('2d6');
+    expect(R.normalizar({ arsenal: [{ ...arma('leve', '1d6'), arremesso: true }] }).arsenal[0]!.arremesso).toBe(true);
     const d = R.normalizar({ ...f, arsenal: [arma('leve', '1d6')] });
     expect(lerRolagem(d, 'dano.a1')?.expressao).toBe('2d6+2');
     expect(lerRolagem(d, 'arma.a1')?.dano).toBe('2d6+2');

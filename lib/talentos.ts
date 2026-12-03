@@ -407,7 +407,7 @@ export type Efeito =
   | { tipo: 'pericia'; chave: string; soma?: number; vantagem?: number }
   | { tipo: 'canalizacao'; elemento: 'vento' | 'magma'; soma: number }
   | { tipo: 'ataque'; categoria: CategoriaDoEfeito; soma: number }
-  | { tipo: 'dano'; categoria?: CategoriaDoEfeito; soma?: number; dados?: number }
+  | { tipo: 'dano'; categoria?: CategoriaDoEfeito; corpoACorpo?: true; soma?: number; dados?: number }
   | { tipo: 'mana'; soma: number }
   | { tipo: 'reducaoDano'; soma: number }
   | { tipo: 'iniciativa'; soma: number }
@@ -419,7 +419,7 @@ const MOVIMENTO = ['acrobacia', 'escalada', 'natacao', 'corrida', 'equilibrio'];
 
 /* [id, nome conferido no teste, efeitos]. O nome evita que uma linha nova numa árvore desloque o efeito para outro talento. */
 export const EFEITOS: readonly (readonly [string, string, readonly Efeito[]])[] = [
-  ['tracao-1', 'Força Bruta', [{ tipo: 'dano', soma: 2 }]],
+  ['tracao-1', 'Força Bruta', [{ tipo: 'dano', corpoACorpo: true, soma: 2 }]],
   ['tracao-31', 'Potência Física', [{ tipo: 'dano', dados: 1 }]],
   ['destreza-1', 'Controle Corporal', [pericia('acrobacia', 2)]],
   ['destreza-2', 'Reação Instintiva', [{ tipo: 'iniciativa', soma: 2 }]],
@@ -462,7 +462,7 @@ export function descreverEfeito(e: Efeito, nomePericia: (chave: string) => strin
     case 'pericia': return [e.soma && `+${e.soma}`, e.vantagem && `+${e.vantagem} de vantagem`].filter(Boolean).join(' e ') + ` em ${nomePericia(e.chave)}`;
     case 'canalizacao': return `+${e.soma} em Canalização mágica nas habilidades de ${e.elemento === 'vento' ? 'Vento' : 'Magma'}`;
     case 'ataque': return `+${e.soma} no ataque com ${NOME_CATEGORIA[e.categoria]}`;
-    case 'dano': return [e.soma && `+${e.soma}`, e.dados && `+${e.dados} dado`].filter(Boolean).join(' e ') + ` no dano ${e.categoria ? `de ${NOME_CATEGORIA[e.categoria]}` : 'das armas'}`;
+    case 'dano': return [e.soma && `+${e.soma}`, e.dados && `+${e.dados} dado`].filter(Boolean).join(' e ') + ` no dano ${e.categoria ? `de ${NOME_CATEGORIA[e.categoria]}` : e.corpoACorpo ? 'corpo a corpo' : 'das armas'}`;
     case 'mana': return `+${e.soma} de mana máxima`;
     case 'reducaoDano': return `+${e.soma} de redução de dano físico`;
     case 'iniciativa': return `+${e.soma} na iniciativa`;

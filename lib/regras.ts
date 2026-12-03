@@ -95,7 +95,7 @@ export type CategoriaArma = 'leve' | 'media' | 'pesada';
 export const CATEGORIAS_ARMA = [['leve', 'Leve'], ['media', 'Média'], ['pesada', 'Pesada']] as const;
 export type AtributoArma = 'destreza' | 'tracao';
 /* `atributo` só vale para arma média: leve e pesada têm o atributo fixo pela categoria. */
-export interface Arma { id: string; nome: string; categoria: CategoriaArma; atributo: AtributoArma; dano: string; descricao: string }
+export interface Arma { id: string; nome: string; categoria: CategoriaArma; atributo: AtributoArma; dano: string; descricao: string; arremesso?: boolean }
 export const LIMITE_ARMAS = 30;
 /* Tamanho máximo do texto base64 da foto da ficha. */
 export const LIMITE_FOTO = 200_000;
@@ -182,10 +182,10 @@ export function ataqueDaArma(f: BaseTalentos & Pick<DadosFicha, 'pericias' | 'pe
 }
 /* O dano da arma é texto livre. O dado extra dos talentos entra no primeiro grupo de dados ("1d6+2" vira "2d6+2"),
    que é o dado da arma; a soma vai no fim. Dano sem dado só ganha a soma. */
-export function danoDaArma(f: BaseTalentos, a: Pick<Arma, 'categoria' | 'dano'>) {
+export function danoDaArma(f: BaseTalentos, a: Pick<Arma, 'categoria' | 'dano' | 'arremesso'>) {
   const base = a.dano.trim();
   if (!base) return '';
-  const vale = (e: Efeito) => e.tipo === 'dano' && (!e.categoria || e.categoria === a.categoria);
+  const vale = (e: Efeito) => e.tipo === 'dano' && (!e.categoria || e.categoria === a.categoria) && !(e.corpoACorpo && a.arremesso);
   const dados = somaDosEfeitos(f, e => (vale(e) && e.tipo === 'dano' ? e.dados ?? 0 : 0));
   const soma = somaDosEfeitos(f, e => (vale(e) && e.tipo === 'dano' ? e.soma ?? 0 : 0));
   const comDados = dados ? base.replace(/(\d*)\s*[dD]\s*(\d+)/, (_, n: string, lados: string) => `${(Number(n) || 1) + dados}d${lados}`) : base;
@@ -363,7 +363,7 @@ function normalizarArmas(entrada: unknown): Arma[] {
     ids.add(id);
     const categoria = CATEGORIAS_ARMA.some(([k]) => k === a.categoria) ? a.categoria as CategoriaArma : 'leve';
     const atributo = atributoDaArma({ categoria, atributo: a.atributo === 'tracao' ? 'tracao' : 'destreza' });
-    return { id, nome: texto(a.nome, 80), categoria, atributo, dano: texto(a.dano, 40), descricao: texto(a.descricao, 4000) };
+    return { id, nome: texto(a.nome, 80), categoria, atributo, dano: texto(a.dano, 40), descricao: texto(a.descricao, 4000), ...(a.arremesso === true ? { arremesso: true } : {}) };
   });
 }
 
