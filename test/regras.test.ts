@@ -103,7 +103,7 @@ describe('regras do sistema', () => {
     expect(R.manaMax({ mente: { onipotencia: 7 }, manaPerdida: 0 } as unknown as R.DadosFicha)).toBe(44);
     const f = R.normalizar({ mente: { onipotencia: 7 }, manaAtual: 44 });
     expect(f.nucleo).toBe(0);
-    expect(Object.keys(f.pericias)).toHaveLength(57);
+    expect(Object.keys(f.pericias)).toHaveLength(58);
     expect(f.pericias.sorte).toBe(0);
     expect(f.manaAtual).toBe(44);
   });
@@ -237,7 +237,7 @@ describe('regras do sistema', () => {
     const chaves = R.GRUPOS.pericias.map(([k]) => k);
     expect(new Set(chaves).size).toBe(chaves.length);
     for (const k of ['encantar', 'tecnologia', 'extracaoNucleo', 'metalurgica', 'sorte']) expect(chaves).toContain(k);
-    expect(chaves).toHaveLength(57);
+    expect(chaves).toHaveLength(58);
   });
 
   it('cada perícia tem o atributo da lista do sistema, menos Combate e Sorte', () => {
@@ -245,6 +245,7 @@ describe('regras do sistema', () => {
     expect(semAtributo).toEqual(['combate', 'sorte']);
     expect(R.ATRIBUTO_DA_PERICIA.aparar).toBe('tracao');
     expect(R.ATRIBUTO_DA_PERICIA.bloqueio).toBe('tracao');
+    expect(R.ATRIBUTO_DA_PERICIA.percepcao).toBe('onisciencia');
     expect(R.ATRIBUTO_DA_PERICIA.religiao).toBe('onipotencia');
     expect(R.ATRIBUTO_DA_PERICIA.seducao).toBe('encanto');
   });

@@ -138,20 +138,21 @@ Tabela passada por Arthur Baldo em 7 de novembro de 2026. Cada estágio soma ao 
 | 46 | Arrombamento | `arrombamento` | Destreza | Abrir fechaduras e passar por trancas. |
 | 47 | Truques | `truques` | Destreza | Fazer prestidigitação e pequenos golpes de mão. |
 | 48 | Pilotagem | `pilotagem` | Destreza | Conduzir veículos e embarcações. |
-| 49 | Sorte | `sorte` | — | Contar com o acaso quando nenhuma outra perícia se aplica. |
+| 49 | Percepção | `percepcao` | Genialidade | Notar detalhes, sons, cheiros e perigos ao redor. |
+| 50 | Sorte | `sorte` | — | Contar com o acaso quando nenhuma outra perícia se aplica. |
 
 ### Profissões e ofícios
 
 | Nº | Perícia | Chave | Atributo | Descrição sugerida |
 | --- | --- | --- | --- | --- |
-| 50 | Profissão | `profissao` | Genialidade | Exercer um ofício escolhido pelo personagem. |
-| 51 | Música | `musica` | Determinação | Tocar instrumentos, cantar e compor. |
-| 52 | Dança | `danca` | Destreza | Dançar com técnica, em apresentações ou eventos. |
-| 53 | Escultura | `escultura` | Determinação | Criar e avaliar obras em pedra, madeira ou argila. |
-| 54 | Criptografia | `criptografia` | Genialidade | Criar e decifrar códigos e mensagens secretas. |
-| 55 | Conhecimento de criaturas | `conhecimentoCriaturas` | Genialidade | Identificar criaturas, seus hábitos e fraquezas. |
-| 56 | Conhecimento de artefatos | `conhecimentoArtefatos` | Genialidade | Reconhecer artefatos, sua origem e sua função. |
-| 57 | Metalúrgica | `metalurgica` | Genialidade | Trabalhar metais e forjar peças. |
+| 51 | Profissão | `profissao` | Genialidade | Exercer um ofício escolhido pelo personagem. |
+| 52 | Música | `musica` | Determinação | Tocar instrumentos, cantar e compor. |
+| 53 | Dança | `danca` | Destreza | Dançar com técnica, em apresentações ou eventos. |
+| 54 | Escultura | `escultura` | Determinação | Criar e avaliar obras em pedra, madeira ou argila. |
+| 55 | Criptografia | `criptografia` | Genialidade | Criar e decifrar códigos e mensagens secretas. |
+| 56 | Conhecimento de criaturas | `conhecimentoCriaturas` | Genialidade | Identificar criaturas, seus hábitos e fraquezas. |
+| 57 | Conhecimento de artefatos | `conhecimentoArtefatos` | Genialidade | Reconhecer artefatos, sua origem e sua função. |
+| 58 | Metalúrgica | `metalurgica` | Genialidade | Trabalhar metais e forjar peças. |
 
 ## Decisões sobre o documento do sistema
 
