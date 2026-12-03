@@ -18,8 +18,8 @@ const deAtributo = (atributo: AtributoPericia, chaves: string) => Object.fromEnt
 export const ATRIBUTO_DA_PERICIA: Readonly<Record<string, AtributoPericia | undefined>> = {
   ...deAtributo('destreza', 'lutaDesarmada esquiva acrobacia escalada natacao corrida equilibrio furtividade arrombamento truques pilotagem danca'),
   ...deAtributo('tracao', 'aparar arremesso bloqueio'),
-  ...deAtributo('onisciencia', 'sobrevivencia historia geografia mitologia investigacao medicina alquimia engenharia arquitetura matematica linguistica estrategiaMilitar caca profissao criptografia conhecimentoCriaturas conhecimentoArtefatos identificacaoMagica tecnologia extracaoNucleo metalurgica'),
-  ...deAtributo('onipotencia', 'religiao rastreamento musica escultura canalizacaoMagica controleMana ritualistica resistenciaEspiritual encantar'),
+  ...deAtributo('onisciencia', 'sobrevivencia historia geografia mitologia investigacao medicina alquimia engenharia arquitetura matematica linguistica estrategiaMilitar caca profissao criptografia conhecimentoCriaturas conhecimentoArtefatos identificacaoMagica controleMana ritualistica tecnologia extracaoNucleo metalurgica'),
+  ...deAtributo('onipotencia', 'religiao rastreamento musica escultura canalizacaoMagica resistenciaEspiritual encantar'),
   ...deAtributo('encanto', 'intimidacao enganacao atuacao etiqueta lideranca interrogatorio seducao negociacao disfarce domesticacao'),
 };
 

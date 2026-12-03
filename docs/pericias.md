@@ -78,8 +78,8 @@ Tabela passada por Arthur Baldo em 7 de novembro de 2026. Cada estágio soma ao 
 | --- | --- | --- | --- | --- |
 | 7 | Encantar | `encantar` | Determinação | Imbuir objetos com efeitos mágicos. |
 | 8 | Canalização mágica | `canalizacaoMagica` | Determinação | Conduzir mana pelo corpo ou por um objeto com estabilidade. |
-| 9 | Controle de mana | `controleMana` | Determinação | Dosar a mana e evitar desperdício ou descontrole. |
-| 10 | Ritualística | `ritualistica` | Determinação | Conduzir rituais e entender seus círculos e etapas. |
+| 9 | Controle de mana | `controleMana` | Genialidade | Dosar a mana e evitar desperdício ou descontrole. |
+| 10 | Ritualística | `ritualistica` | Genialidade | Conduzir rituais e entender seus círculos e etapas. |
 | 11 | Identificação mágica | `identificacaoMagica` | Genialidade | Reconhecer magias, encantamentos e seus efeitos. |
 | 12 | Extração de núcleo | `extracaoNucleo` | Genialidade | Retirar o núcleo de uma criatura sem danificá-lo. |
 | 13 | Resistência espiritual | `resistenciaEspiritual` | Determinação | Resistir a influências sobre a mente e o espírito. |
