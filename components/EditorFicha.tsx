@@ -24,32 +24,19 @@ import type { useFichaEditavel } from '@/lib/useFicha';
 /* Botão discreto no pé da ficha: o servidor só manda `dualidade` para a conta dona do recurso e para o mestre. */
 function Dualidade({ f, ed }: { f: Ficha; ed: ReturnType<typeof useFichaEditavel> }) {
   const router = useRouter();
-  const [aberto, setAberto] = useState(false);
-  const d = f.contexto.dualidade!;
+  const [indo, setIndo] = useState(false);
+  const outra = f.contexto.dualidade!.outra;
   async function alternar() {
+    setIndo(true);
     try {
       await ed.salvarAgora();
       const { id } = await api<{ id: string }>('POST', `/api/fichas/${f.id}/dualidade/alternar`, {});
       router.push(`/fichas/${id}`);
-    } catch (err) { toast.error(mensagem(err)); }
-  }
-  async function ligar(outraId: string | null) {
-    try {
-      const r = await api<{ ficha: Ficha }>('POST', `/api/fichas/${f.id}/dualidade`, { outraId });
-      ed.setFicha(a => a && { ...a, contexto: r.ficha.contexto });
-      setAberto(false);
-    } catch (err) { toast.error(mensagem(err)); }
+    } catch (err) { toast.error(mensagem(err)); setIndo(false); }
   }
   return (
     <div className="dualidade">
-      <button type="button" onClick={() => (d.outra && !aberto ? alternar() : setAberto(a => !a))} title={d.outra ? `Alternar para ${d.outra.nome}` : 'Ligar a outra personalidade'}>Dualidade</button>
-      {d.candidatas && <button type="button" aria-label="Escolher a outra personalidade" aria-expanded={aberto} onClick={() => setAberto(a => !a)}>·</button>}
-      {aberto && d.candidatas && (
-        <select aria-label="Outra personalidade" value={d.outra?.id ?? ''} onChange={e => ligar(e.target.value || null)}>
-          <option value="">Nenhuma</option>
-          {d.candidatas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}
-        </select>
-      )}
+      <button type="button" disabled={indo} onClick={alternar} title={outra ? `Alternar para ${outra.nome}` : 'Criar a outra personalidade, a partir desta ficha'}>Dualidade</button>
     </div>
   );
 }

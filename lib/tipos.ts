@@ -16,7 +16,7 @@ export interface Ficha extends DadosFicha {
     donoNome: string;
     campanha: { id: string; nome: string } | null;
     /* Só vem para a conta dona do recurso e para o mestre de uma ficha já ligada. Os outros nem sabem que existe. */
-    dualidade?: { outra: { id: string; nome: string } | null; candidatas?: { id: string; nome: string }[] };
+    dualidade?: { outra: { id: string; nome: string } | null };
   };
 }
 

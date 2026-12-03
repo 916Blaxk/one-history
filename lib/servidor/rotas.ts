@@ -155,17 +155,14 @@ async function comContexto(f: LinhaFicha, usuario: UsuarioSessao): Promise<Ficha
     },
   };
 }
-/* Dualidade: o dono do recurso vê e liga; o mestre só vê quando a ficha já está ligada. Para o resto, o campo nem existe. */
+/* Dualidade: o dono do recurso sempre vê; o mestre só quando a segunda personalidade já existe. Para o resto, o campo nem existe. */
 async function dualidadeDaFicha(f: LinhaFicha, usuario: UsuarioSessao, souMestre: boolean) {
   const dono = f.donoId === usuario.id && podeUsarRecurso('dualidade', usuario.email);
   if (!dono && !souMestre) return null;
   const [l] = await db.select({ dualidadeId: fichas.dualidadeId }).from(fichas).where(eq(fichas.id, f.id));
   const [outra] = l?.dualidadeId ? await db.select({ id: fichas.id, dados: fichas.dados }).from(fichas).where(and(eq(fichas.id, l.dualidadeId), eq(fichas.donoId, f.donoId))) : [];
   if (!dono && !outra) return null;
-  const base = { outra: outra ? { id: outra.id, nome: outra.dados.nome || 'Sem nome' } : null };
-  if (!dono) return base;
-  const minhas = await db.select({ id: fichas.id, dados: fichas.dados }).from(fichas).where(and(eq(fichas.donoId, usuario.id), ne(fichas.id, f.id)));
-  return { ...base, candidatas: minhas.map(m => ({ id: m.id, nome: m.dados.nome || 'Sem nome' })) };
+  return { outra: outra ? { id: outra.id, nome: outra.dados.nome || 'Sem nome' } : null };
 }
 /* Grava comparando `atualizado`: se outra pessoa salvou no meio do caminho, relê e aplica de novo em vez de sobrescrever. */
 export async function alterarFicha(id: string, mudar: (f: LinhaFicha) => void, extras: Partial<typeof fichas.$inferInsert> = {}): Promise<LinhaFicha> {
@@ -564,32 +561,15 @@ rota('DELETE', '/api/fichas/:id', async ctx => {
   return { ok: true };
 });
 
-/* Liga (ou desliga, com outraId null) as duas personalidades. Só a conta dona do recurso; para as outras, a rota finge não existir. */
-rota('POST', '/api/fichas/:id/dualidade', async ctx => {
-  if (!podeUsarRecurso('dualidade', ctx.usuario.email)) throw new Erro(404, 'Rota não encontrada.');
-  const f = await fichaDoDono(ctx.params.id, ctx.usuario);
-  const outraId = ctx.corpo.outraId === null ? null : String(ctx.corpo.outraId ?? '');
-  if (outraId !== null) {
-    if (outraId === f.id) throw new Erro(400, 'Escolha outra ficha.');
-    await fichaDoDono(outraId, ctx.usuario);
-  }
-  const ligadas = [f.id, ...(outraId ? [outraId] : [])];
-  await db.batch([
-    db.update(fichas).set({ dualidadeId: null, atualizado: sql`${fichas.atualizado} + 1` }).where(or(inArray(fichas.id, ligadas), inArray(fichas.dualidadeId, ligadas))),
-    ...(outraId ? [
-      db.update(fichas).set({ dualidadeId: outraId }).where(eq(fichas.id, f.id)),
-      db.update(fichas).set({ dualidadeId: f.id }).where(eq(fichas.id, outraId)),
-    ] : []),
-  ]);
-  return { ficha: await comContexto(await fichaEditavel(f.id, ctx.usuario), ctx.usuario) };
-});
-
-/* Alterna a personalidade: em campanha, a outra ficha toma o lugar desta, e só uma das duas fica na mesa por vez. */
+/* Alterna a personalidade. Na primeira vez (só o dono), a segunda nasce como cópia desta e depois é editada à parte.
+   Em campanha, a outra ficha toma o lugar desta, e só uma das duas fica na mesa por vez. */
 rota('POST', '/api/fichas/:id/dualidade/alternar', async ctx => {
   const f = await fichaEditavel(ctx.params.id, ctx.usuario);
   const d = await dualidadeDaFicha(f, ctx.usuario, await mestreDaFicha(f, ctx.usuario));
-  if (!d?.outra) throw new Erro(404, 'Ficha não encontrada, ou você não tem acesso a ela.');
-  const [outra] = await db.select(colunasFicha).from(fichas).where(eq(fichas.id, d.outra.id));
+  const souDono = f.donoId === ctx.usuario.id;
+  if (!d || (!d.outra && !souDono)) throw new Erro(404, 'Ficha não encontrada, ou você não tem acesso a ela.');
+  const outraId = d.outra?.id ?? await criarSegundaPersonalidade(f);
+  const [outra] = await db.select(colunasFicha).from(fichas).where(eq(fichas.id, outraId));
   if (f.campanhaId && outra.campanhaId !== f.campanhaId) {
     if (outra.campanhaId) throw new Erro(409, 'A outra personalidade está em outra campanha. Retire-a de lá primeiro.');
     await db.batch([
@@ -600,6 +580,18 @@ rota('POST', '/api/fichas/:id/dualidade/alternar', async ctx => {
   }
   return { id: outra.id };
 });
+
+async function criarSegundaPersonalidade(f: LinhaFicha) {
+  const [{ n }] = await db.select({ n: count() }).from(fichas).where(eq(fichas.donoId, f.donoId));
+  if (n >= LIMITE_FICHAS) throw new Erro(400, `Sua conta chegou ao limite de ${LIMITE_FICHAS} fichas. Apague alguma para criar a outra personalidade.`);
+  const [fotos] = await db.select({ foto: fichas.foto, fotoOriginal: fichas.fotoOriginal, fotoAjuste: fichas.fotoAjuste }).from(fichas).where(eq(fichas.id, f.id));
+  const agora = Date.now(), id = novoId('f');
+  await db.batch([
+    db.insert(fichas).values({ id, donoId: f.donoId, campanhaId: null, dados: R.normalizar(f.dados), registro: [], ...fotos, fotoV: fotos.foto ? agora : 0, dualidadeId: f.id, criadoEm: agora, atualizado: agora }),
+    db.update(fichas).set({ dualidadeId: id, atualizado: sql`${fichas.atualizado} + 1` }).where(eq(fichas.id, f.id)),
+  ]);
+  return id;
+}
 
 rota('POST', '/api/fichas/:id/encerrar-cena', async ctx => {
   await fichaEditavel(ctx.params.id, ctx.usuario);
