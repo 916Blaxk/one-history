@@ -1,4 +1,5 @@
 /* Regras do sistema ONE HISTORY. Roda no navegador e no servidor. */
+import { TALENTOS, type ChaveRequisito, type Talento } from './talentos';
 
 export const PERICIAS: readonly { categoria: string; itens: readonly (readonly [string, string, string])[] }[] = [
   { categoria: 'Combate', itens: [['combate', 'Combate', 'Lutar com armas e técnicas de combate.'], ['lutaDesarmada', 'Luta desarmada', 'Atacar e se defender sem armas.'], ['esquiva', 'Esquiva', 'Sair do caminho de um ataque ou perigo.'], ['aparar', 'Aparar', 'Bloquear ou desviar um golpe com arma ou escudo.'], ['arremesso', 'Arremesso', 'Lançar objetos e armas de arremesso com precisão.'], ['bloqueio', 'Bloqueio', 'Firmar a postura e segurar um golpe com o corpo, a arma ou o escudo.']] },
@@ -124,6 +125,8 @@ export interface DadosFicha {
   arsenal: Arma[];
   /* Só vale para ficha do mestre na própria campanha: sem isto, os jogadores não sabem que ela existe. */
   publica: boolean;
+  /* Ids dos talentos das árvores que a ficha coletou. Não vem do cliente: `normalizar` recalcula dos atributos a cada gravação. */
+  talentos: string[];
 }
 
 type BaseVida = Pick<DadosFicha, 'corpo' | 'ajustes'>;
@@ -187,6 +190,21 @@ export function periciaDaHabilidade(texto: string): string | null {
     if (k) return k;
   }
   return null;
+}
+
+/* Talento não gasta ponto: a ficha cumpre os requisitos e coleta. Magma não é elemento base, então vale o elemento criado com esse nome. */
+type BaseTalentos = Pick<DadosFicha, 'corpo' | 'mente' | 'armas' | 'elementos' | 'elementosCriados'>;
+export function valorDoRequisito(f: BaseTalentos, chave: ChaveRequisito): number {
+  if (chave === 'magma') return Math.max(0, ...f.elementosCriados.filter(e => semAcento(e.nome) === 'magma').map(e => e.valor));
+  return f.corpo[chave] ?? f.mente[chave] ?? f.armas[chave] ?? f.elementos[chave] ?? 0;
+}
+export const requisitosCumpridos = (f: BaseTalentos, t: Pick<Talento, 'requisitos'>) =>
+  (Object.entries(t.requisitos) as [ChaveRequisito, number][]).every(([k, v]) => valorDoRequisito(f, k) >= v);
+/* Na árvore com trilha, o talento também exige o anterior do caminho. A lista vem em ordem de requisito, então o anterior já foi decidido. */
+export function talentosDaFicha(f: BaseTalentos): Set<string> {
+  const coletados = new Set<string>();
+  for (const t of TALENTOS) if (requisitosCumpridos(f, t) && (!t.anterior || coletados.has(t.anterior))) coletados.add(t.id);
+  return coletados;
 }
 
 /* O gasto universal do núcleo desconta do custo de toda magia, sem deixar o custo negativo. */
@@ -337,6 +355,7 @@ export function normalizar(entrada: unknown): DadosFicha {
     habilidades: normalizarHabilidades(o.habilidades),
     arsenal: normalizarArmas(o.arsenal),
     publica: o.publica === true,
+    talentos: [],
   };
   for (const g of NOMES_GRUPOS) for (const [k] of GRUPOS[g]) {
     f[g][k] = inteiro(objeto(o[g])[k], 0, 999);
@@ -354,6 +373,7 @@ export function normalizar(entrada: unknown): DadosFicha {
     const limite = limites[chaveCriado(id)];
     if (limite !== undefined && limite !== null && limite !== '') f.limites[chaveCriado(id)] = inteiro(limite, 0, 999);
   }
+  f.talentos = [...talentosDaFicha(f)];
   f.vidaAtual = inteiro(o.vidaAtual ?? vidaMax(f), 0, vidaMax(f));
   f.manaAtual = inteiro(o.manaAtual ?? manaMax(f), 0, manaMax(f));
   return f;

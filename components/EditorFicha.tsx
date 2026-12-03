@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Axe, Camera, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crop, Droplets, Feather, Flame, HeartPulse, LayoutGrid, Mountain, Sword, Trash2, Wind, X, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import AjusteFoto, { arquivoDeDataUrl, fotoDaTela } from '@/components/AjusteFoto';
+import ArvoreTalentos, { TalentosColetados } from '@/components/ArvoreTalentos';
 import Armas from '@/components/Armas';
 import { ChatFlutuante } from '@/components/Chat';
 import { BotaoConfirmar, CampoNumero, Capitular } from '@/components/comuns';
@@ -52,11 +53,11 @@ const TETO_DA_BARRA = 20;
 /* O menu do celular, como no C.R.I.S: cada parte da ficha numa tela. Da Perícias em diante, são as abas do computador. */
 const PARTES_MENU = [
   ['info', 'Informações'], ['cena', 'Cena'], ['atributos', 'Atributos'], ['pericias', 'Perícias'],
-  ['armas', 'Armas'], ['magias', 'Habilidades'], ['habilidades', 'Talentos'], ['inventario', 'Inventário'], ['notas', 'Notas'],
+  ['armas', 'Armas'], ['magias', 'Habilidades'], ['habilidades', 'Talentos'], ['arvore', 'Árvore'], ['inventario', 'Inventário'], ['notas', 'Notas'],
 ] as const;
 type ParteMenu = typeof PARTES_MENU[number][0];
-type Aba = 'armas' | 'pericias' | 'magias' | 'habilidades' | 'inventario' | 'notas';
-const ABAS: readonly ParteMenu[] = ['armas', 'pericias', 'magias', 'habilidades', 'inventario', 'notas'];
+type Aba = 'armas' | 'pericias' | 'magias' | 'habilidades' | 'arvore' | 'inventario' | 'notas';
+const ABAS: readonly ParteMenu[] = ['armas', 'pericias', 'magias', 'habilidades', 'arvore', 'inventario', 'notas'];
 
 const CAMPOS_TEXTO = [
   ['nome', 'Nome'], ['player', 'Player'], ['raca', 'Raça'], ['idade', 'Idade'], ['estilo', 'Estilo de magia'],
@@ -253,9 +254,10 @@ export default function EditorFicha({ f, ed, chat }: {
   );
   /* Bônus e limites são correções do mestre, raras durante o jogo: só aparecem no modo de ajustes. */
   const soAjustes = (no: React.ReactNode) => (editandoLimites ? no : null);
+  const talentosColetados = R.talentosDaFicha(f).size;
   const abas = [
-    ['armas', `Armas (${f.arsenal.length})`], ['pericias', 'Perícias'], ['magias', `Habilidades (${f.magias.length})`], ['habilidades', `Talentos (${f.habilidades.length})`],
-    ['inventario', 'Inventário'], ['notas', 'Notas'],
+    ['armas', `Armas (${f.arsenal.length})`], ['pericias', 'Perícias'], ['magias', `Habilidades (${f.magias.length})`], ['habilidades', `Talentos (${f.habilidades.length + talentosColetados})`],
+    ['arvore', 'Árvore'], ['inventario', 'Inventário'], ['notas', 'Notas'],
   ] as const;
 
   return (
@@ -456,7 +458,11 @@ export default function EditorFicha({ f, ed, chat }: {
             />
           </div>
           <div className="painel-aba" id="painel-habilidades" role="tabpanel" aria-labelledby="aba-habilidades" hidden={aba !== 'habilidades'}>
+            <TalentosColetados f={f} />
             <Habilidades habilidades={f.habilidades} aoMudar={habilidades => ed.definir({ ...f, habilidades }, { habilidades })} />
+          </div>
+          <div className="painel-aba" id="painel-arvore" role="tabpanel" aria-labelledby="aba-arvore" hidden={aba !== 'arvore'}>
+            <ArvoreTalentos f={f} />
           </div>
           {([['inventario', 'Inventário'], ['notas', 'Anotações']] as const).map(([k, rotulo]) => (
             <div className="painel-aba" id={`painel-${k}`} role="tabpanel" aria-labelledby={`aba-${k}`} hidden={aba !== k} key={k}>

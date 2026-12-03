@@ -1469,3 +1469,42 @@ html[data-tema="dourado"]{--vida:#e8263f;--vida-2:#ff6a7d;--mana:#3b6fe0;--mana-
 .dualidade:hover,.dualidade:focus-within{opacity:.7}
 .dualidade button{background:none;border:0;padding:2px 4px;color:var(--text-muted);font:inherit;letter-spacing:.08em;cursor:pointer}
 .dualidade select{font-size:11px}
+
+/* Árvore de talentos: fundo sempre escuro, como a referência, para o brilho dos hexágonos aparecer em qualquer tema. */
+.arvore-talentos{display:grid;gap:12px;min-width:0}
+.arvore-cab{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:baseline;justify-content:space-between}
+.arvore-total{font:700 15px/1.2 var(--f-rotulo);color:var(--gold);letter-spacing:.04em}
+.arvore-escolha{display:flex;flex-wrap:wrap;gap:6px}
+.arvore-escolha button{padding:5px 10px;border:1px solid color-mix(in srgb,var(--cor-arvore) 45%,transparent);border-radius:999px;background:transparent;color:var(--text);font:600 13px/1.2 var(--f-rotulo);cursor:pointer}
+.arvore-escolha button small{color:var(--text-muted);font-weight:400}
+.arvore-escolha button[aria-selected="true"]{background:color-mix(in srgb,var(--cor-arvore) 22%,transparent);border-color:var(--cor-arvore);box-shadow:0 0 10px color-mix(in srgb,var(--cor-arvore) 45%,transparent)}
+.arvore-palco{overflow:auto;max-height:75vh;border:1px solid var(--border);border-radius:10px;background:radial-gradient(circle at 50% 30%,#10121c,#030306 70%)}
+.arvore-quadro{position:relative}
+.arvore-mapa{position:relative}
+.arvore-mapa svg{display:block;overflow:visible}
+.arvore-patamar{fill:#5d6382;font:700 13px var(--f-rotulo)}
+.arvore-coluna{fill:color-mix(in srgb,var(--cor-arvore) 70%,#fff);font:600 12px var(--f-rotulo);letter-spacing:.04em}
+.arvore-ligacao{stroke:#3a3d4d;stroke-width:5;stroke-linecap:round}
+.arvore-ligacao.livre{stroke-width:3;stroke-dasharray:2 7}
+.arvore-ligacao.acesa{stroke:#d9dbe6}
+.arvore-no{cursor:pointer;outline:none}
+.arvore-no polygon{fill:color-mix(in srgb,var(--cor-arvore) 28%,#07080d);stroke:color-mix(in srgb,var(--cor-arvore) 55%,transparent);stroke-width:2;transition:filter .2s,fill .2s}
+.arvore-no:hover polygon,.arvore-no:focus-visible polygon{filter:drop-shadow(0 0 6px var(--cor-arvore));stroke:var(--cor-arvore)}
+.arvore-no.coletado polygon{fill:color-mix(in srgb,var(--cor-arvore) 60%,#fff);stroke:#fff;filter:drop-shadow(0 0 8px var(--cor-arvore)) drop-shadow(0 0 18px var(--cor-arvore))}
+.arvore-no.aberto polygon{stroke:#fff;stroke-width:3}
+.arvore-visto{fill:none;stroke:#18c94f;stroke-width:4.5;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.arvore-detalhe{position:absolute;z-index:2;top:8px;right:8px;width:min(290px,calc(100% - 16px));max-height:calc(100% - 16px);overflow:auto;padding:10px 12px;border:1px solid #4a4f6a;border-radius:6px;background:rgba(36,39,58,.94);color:#eef0f8;box-shadow:0 6px 24px rgba(0,0,0,.6)}
+.arvore-detalhe-topo{display:flex;gap:8px;align-items:start;justify-content:space-between}
+.arvore-detalhe h3{margin:0;font:700 19px/1.2 var(--f-titulo);color:#fff}
+.arvore-detalhe .btn-icone{flex:none;padding:2px;border:0;background:transparent;color:#c4c7d8;cursor:pointer}
+.arvore-estado{margin:4px 0;font:700 14px var(--f-rotulo);color:#ff5c5c}
+.arvore-estado.coletado{color:#3ee07a}
+.arvore-requisitos{margin:6px 0;padding:0;list-style:none;font-size:14px}
+.arvore-requisitos li{color:#ff8a8a}
+.arvore-requisitos li.ok{color:#7cf0a6}
+.arvore-requisitos span{color:#a5a9c0;font-size:12px}
+.arvore-texto{margin:6px 0 0;padding:8px;border-radius:4px;background:rgba(0,0,0,.3);font-size:14px;line-height:1.4}
+.talentos-coletados{display:grid;gap:6px}
+/* Trilhas `auto` crescem até o conteúdo: o mapa da árvore só rola por dentro se a coluna tiver largura fixa. */
+.col-abas,#painel-arvore,.arvore-talentos{grid-template-columns:minmax(0,1fr)}
+.talentos-grupo .subtitulo-grupo{color:color-mix(in srgb,var(--cor-arvore) 80%,var(--text))}

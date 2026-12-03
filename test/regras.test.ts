@@ -1,6 +1,7 @@
 import { acoesDeRolagem, expressaoDaRolagem, lerAcao, lerRolagem } from '../lib/resumoFicha';
 import { describe, expect, it } from 'vitest';
 import * as R from '../lib/regras';
+import { ARVORES, TALENTO_POR_ID } from '../lib/talentos';
 
 describe('regras do sistema', () => {
   it('vida usa vitalidade, não tração', () => {
@@ -310,5 +311,47 @@ describe('perícia da habilidade', () => {
     expect(R.periciaDaHabilidade('Voar / combate')).toBe('combate');
     expect(R.periciaDaHabilidade('nada disso')).toBeNull();
     expect(R.periciaDaHabilidade('')).toBeNull();
+  });
+});
+
+describe('árvores de talentos', () => {
+  const nomes = (f: R.DadosFicha) => f.talentos.map(id => TALENTO_POR_ID.get(id)!.nome);
+
+  it('3 de Tração coleta os talentos de 3 sem gastar pontos', () => {
+    const f = R.normalizar({ corpo: { tracao: 3 } });
+    expect(nomes(f)).toEqual(['Força Bruta', 'Agarre Firme', 'Base Firme', 'Arranque Explosivo']);
+    expect(R.apGastos(f)).toBe(3);
+  });
+
+  it('o talento sai da ficha quando o atributo cai abaixo do requisito', () => {
+    expect(R.normalizar({ corpo: { tracao: 2 } }).talentos).toEqual([]);
+  });
+
+  it('o talento enviado pelo cliente é ignorado: só vale o que os atributos cumprem', () => {
+    expect(R.normalizar({ talentos: ['tracao-36'] }).talentos).toEqual([]);
+  });
+
+  it('na árvore com trilha, o talento exige o anterior do caminho', () => {
+    /* Propulsão Explosiva (16 Fogo + 12 Destreza) vem depois de Lanças do Caos, que pede 20 de Determinação, e ela vem depois de Detonação Instantânea, que pede 6 de Genialidade. */
+    const sem = R.normalizar({ elementos: { fogo: 16 }, corpo: { destreza: 12 } });
+    expect(nomes(sem)).not.toContain('Propulsão Explosiva');
+    const com = R.normalizar({ elementos: { fogo: 16 }, corpo: { destreza: 12 }, mente: { onipotencia: 20, onisciencia: 6 } });
+    expect(nomes(com)).toContain('Lanças do Caos');
+    expect(nomes(com)).toContain('Propulsão Explosiva');
+  });
+
+  it('Magma usa o elemento criado com esse nome', () => {
+    const f = R.normalizar({ elementosCriados: [{ id: 'mg', nome: 'Magma', tipo: 'fusao', origens: ['fogo', 'terra'], valor: 3 }] });
+    expect(nomes(f)).toEqual(['Magma Inicial', 'Crosta Protetora']);
+  });
+
+  it('todo anterior existe, é do mesmo caminho e vem antes na lista', () => {
+    for (const a of ARVORES) a.talentos.forEach((t, i) => {
+      if (!t.anterior) return;
+      const j = a.talentos.findIndex(o => o.id === t.anterior);
+      expect(j).toBeGreaterThanOrEqual(0);
+      expect(j).toBeLessThan(i);
+      expect(a.talentos[j]!.caminho).toBe(t.caminho);
+    });
   });
 });

@@ -22,7 +22,7 @@ export default function Habilidades({ habilidades, aoMudar }: { habilidades: R.H
 
   return (
     <div className="habilidades">
-      <div className="cab-grupo"><h2 className="titulo-grupo">Talentos</h2></div>
+      <div className="cab-grupo"><h2 className="titulo-grupo">Talentos próprios</h2></div>
       {habilidades.length === 0 && <p className="apagado">Nenhum talento ainda.</p>}
       <ul className="lista-magias">
         {habilidades.map(h => {
