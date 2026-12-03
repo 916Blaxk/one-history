@@ -1,7 +1,7 @@
 import { acoesDeRolagem, expressaoDaRolagem, lerAcao, lerRolagem } from '../lib/resumoFicha';
 import { describe, expect, it } from 'vitest';
 import * as R from '../lib/regras';
-import { ARVORES, TALENTO_POR_ID } from '../lib/talentos';
+import { ARVORES, EFEITOS, TALENTO_POR_ID } from '../lib/talentos';
 
 describe('regras do sistema', () => {
   it('vida usa vitalidade, não tração', () => {
@@ -9,10 +9,12 @@ describe('regras do sistema', () => {
     expect(R.vidaMax(f)).toBe(31);
   });
 
+  /* Com 5 ou mais de Determinação, a ficha coleta Núcleo Expandido: +10 de mana em todos os testes de mana abaixo. */
   it('mana usa o multiplicador fixo, e o tier gravado em fichas antigas é ignorado', () => {
-    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 7 } }))).toBe(44);
-    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 7 }, tier: 3 }))).toBe(44);
-    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 10 } }))).toBe(50);
+    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 4 } }))).toBe(38);
+    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 7 } }))).toBe(54);
+    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 7 }, tier: 3 }))).toBe(54);
+    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 10 } }))).toBe(60);
   });
 
   it('estágios de fadiga nos limites do PDF', () => {
@@ -21,18 +23,18 @@ describe('regras do sistema', () => {
 
   it('fim de cena reduz a mana total de forma permanente e acumulada', () => {
     const f = R.normalizar({ mente: { onipotencia: 7 }, fadiga: 60 });
-    expect(f.manaAtual).toBe(44);
-    expect(R.aplicarFimDeCena(f).perda).toBe(4);
-    expect(R.manaMax(f)).toBe(40);
-    expect(f.manaAtual).toBe(40);
-    expect(R.aplicarFimDeCena(f).perda).toBe(4); // 10% de 40
-    expect(R.manaMax(f)).toBe(36);
+    expect(f.manaAtual).toBe(54);
+    expect(R.aplicarFimDeCena(f).perda).toBe(5);
+    expect(R.manaMax(f)).toBe(49);
+    expect(f.manaAtual).toBe(49);
+    expect(R.aplicarFimDeCena(f).perda).toBe(4); // 10% de 49, para baixo
+    expect(R.manaMax(f)).toBe(45);
   });
 
   it('fim de cena mantém a mana atual quando ela já está abaixo do novo total', () => {
     const f = R.normalizar({ mente: { onipotencia: 7 }, fadiga: 99, manaAtual: 10 });
-    expect(R.aplicarFimDeCena(f).perda).toBe(22);
-    expect(R.manaMax(f)).toBe(22);
+    expect(R.aplicarFimDeCena(f).perda).toBe(27);
+    expect(R.manaMax(f)).toBe(27);
     expect(f.manaAtual).toBe(10);
   });
 
@@ -57,11 +59,12 @@ describe('regras do sistema', () => {
     expect(f.arsenal[4]).toMatchObject({ categoria: 'leve' });
     expect(f.arsenal[4]!.id).not.toBe('adaga');
     /* O ataque traz o dano da arma, para acerto e dano saírem na mesma rolagem. */
-    expect(lerRolagem(f, 'arma.adaga')).toEqual({ rotulo: 'Ataque com Adaga', nome: 'Adaga', expressao: '2d20kh1+5', livre: false, dano: '1d4' });
+    /* Com 30 de Tração, Força Bruta (+2) e Potência Física (+1 dado) já entram no dano. */
+    expect(lerRolagem(f, 'arma.adaga')).toEqual({ rotulo: 'Ataque com Adaga', nome: 'Adaga', expressao: '2d20kh1+5', livre: false, dano: '2d4+2' });
     expect(lerRolagem(f, 'arma.machado')!.expressao).toBe('3d20kh1+5');
     expect(lerRolagem(f, 'arma.rapieira')!.expressao).toBe('2d20kh1+5');
     expect(lerRolagem(f, 'arma.maca')).toMatchObject({ rotulo: 'Ataque com Arma sem nome', expressao: '3d20kh1+5' });
-    expect(lerRolagem(f, 'dano.rapieira')).toEqual({ rotulo: 'Dano de Rapieira', nome: 'Rapieira', expressao: '1d8+2', livre: true });
+    expect(lerRolagem(f, 'dano.rapieira')).toEqual({ rotulo: 'Dano de Rapieira', nome: 'Rapieira', expressao: '2d8+2+2', livre: true });
     expect(lerRolagem(f, 'dano.machado')).toBeNull();
     expect(lerRolagem(f, 'arma.nao-existe')).toBeNull();
     expect(lerRolagem(f, 'corpo.destreza')).toMatchObject({ expressao: '2d20kh1', livre: false });
@@ -71,7 +74,8 @@ describe('regras do sistema', () => {
     const f = R.normalizar({ armas: { leves: 6 }, arsenal: [{ id: 'arco', nome: 'Arco', categoria: 'leve', dano: '1d6' }, { id: 'clava', nome: 'Clava', categoria: 'pesada' }] });
     const armas = acoesDeRolagem(f).filter(a => a.categoria === 'Armas');
     expect(armas.map(a => [a.id, a.rotulo, a.expressao])).toEqual([
-      ['arma.arco', 'Ataque com Arco', '1d20'], ['dano.arco', 'Dano de Arco', '1d6'], ['arma.clava', 'Ataque com Clava', '1d20'],
+      /* 6 em Armas leves coleta Ataque Relâmpago: +2 no ataque com arma leve. */
+      ['arma.arco', 'Ataque com Arco', '1d20+2'], ['dano.arco', 'Dano de Arco', '1d6'], ['arma.clava', 'Ataque com Clava', '1d20'],
     ]);
     expect(acoesDeRolagem(f).some(a => a.id.startsWith('armas.'))).toBe(false);
   });
@@ -97,11 +101,11 @@ describe('regras do sistema', () => {
     expect(R.apTotal(R.normalizar({ nucleo: 12 }))).toBe(214);
     expect(R.ppTotal(R.normalizar({ nucleo: 12 }))).toBe(20);
     expect(R.vidaMax(R.normalizar({ corpo: { vitalidade: 5 }, nucleo: 12 }))).toBe(25);
-    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 7 }, nucleo: 3 }))).toBe(51);
+    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 7 }, nucleo: 3 }))).toBe(61);
   });
 
   it('ficha antiga, sem núcleo nem perícias, continua com a mesma mana', () => {
-    expect(R.manaMax({ mente: { onipotencia: 7 }, manaPerdida: 0 } as unknown as R.DadosFicha)).toBe(44);
+    expect(R.manaMax({ mente: { onipotencia: 7 }, manaPerdida: 0 } as unknown as R.DadosFicha)).toBe(54);
     const f = R.normalizar({ mente: { onipotencia: 7 }, manaAtual: 44 });
     expect(f.nucleo).toBe(0);
     expect(Object.keys(f.pericias)).toHaveLength(58);
@@ -169,9 +173,9 @@ describe('regras do sistema', () => {
     expect(R.vidaMax(f)).toBe(40);
     f.corpo.vitalidade = 6;
     expect(R.vidaMax(f)).toBe(42);
-    expect(R.manaMax(f)).toBe(54);
-    expect(R.aplicarFimDeCena(f).perda).toBe(5);
-    expect(R.manaMax(f)).toBe(49);
+    expect(R.manaMax(f)).toBe(64);
+    expect(R.aplicarFimDeCena(f).perda).toBe(6);
+    expect(R.manaMax(f)).toBe(58);
     /* Ficha gravada antes da troca de nome: o bônus de SP vira bônus de PP. */
     expect(R.ppTotal(f)).toBe(25);
   });
@@ -353,5 +357,71 @@ describe('árvores de talentos', () => {
       expect(j).toBeLessThan(i);
       expect(a.talentos[j]!.caminho).toBe(t.caminho);
     });
+  });
+});
+
+describe('efeitos dos talentos', () => {
+  const arma = (categoria: R.CategoriaArma, dano: string): R.Arma => ({ id: 'a1', nome: 'Arma', categoria, atributo: 'destreza', dano, descricao: '' });
+
+  it('cada efeito aponta para o talento com o nome certo', () => {
+    for (const [id, nome] of EFEITOS) expect(TALENTO_POR_ID.get(id)?.nome, id).toBe(nome);
+  });
+
+  it('Controle Corporal soma +2 na rolagem de Acrobacia', () => {
+    const sem = R.normalizar({ pericias: { acrobacia: 3 } });
+    const com = R.normalizar({ corpo: { destreza: 1 }, pericias: { acrobacia: 3 } });
+    expect(R.somaDaRolagem(sem, 'pericias', 'acrobacia')).toBe(3);
+    expect(R.somaDaRolagem(com, 'pericias', 'acrobacia')).toBe(5);
+    expect(lerRolagem(com, 'pericias.acrobacia')?.expressao).toBe('1d20+5');
+    /* O bônus não gasta PP: só o treino conta. */
+    expect(R.ppGastos(com)).toBe(3);
+  });
+
+  it('o bônus some junto com o talento', () => {
+    expect(R.somaDaRolagem(R.normalizar({ corpo: { destreza: 0 } }), 'pericias', 'acrobacia')).toBe(0);
+  });
+
+  it('vantagem de talento rola mais um d20', () => {
+    const f = R.normalizar({ corpo: { vitalidade: 20 }, mente: { onisciencia: 15 } });
+    expect(R.vantagemDaRolagem(f, 'pericias', 'sobrevivencia')).toBe(2);
+  });
+
+  it('ataque e dano das armas levam os talentos da categoria', () => {
+    const f = R.normalizar({ corpo: { destreza: 12, tracao: 3 }, armas: { leves: 5 } });
+    expect(R.ataqueDaArma(f, arma('leve', '1d6')).valor).toBe(2);
+    expect(R.ataqueDaArma(f, arma('media', '1d6')).valor).toBe(0);
+    /* Dança das Lâminas dá um dado à arma leve; Força Bruta, +2 em toda arma. */
+    expect(R.danoDaArma(f, arma('leve', '1d6'))).toBe('2d6+2');
+    expect(R.danoDaArma(f, arma('media', '1d8+1'))).toBe('1d8+1+2');
+    expect(R.danoDaArma(f, arma('leve', ''))).toBe('');
+    const d = R.normalizar({ ...f, arsenal: [arma('leve', '1d6')] });
+    expect(lerRolagem(d, 'dano.a1')?.expressao).toBe('2d6+2');
+    expect(lerRolagem(d, 'arma.a1')?.dano).toBe('2d6+2');
+  });
+
+  it('Núcleo Expandido aumenta a mana máxima', () => {
+    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 4 } }))).toBe(38);
+    expect(R.manaMax(R.normalizar({ mente: { onipotencia: 5 } }))).toBe(50);
+  });
+
+  it('Economia Energética tira 10% do custo, no mínimo 1', () => {
+    const f = R.normalizar({ mente: { onisciencia: 8 } });
+    expect(R.custoMagia(f, { custo: 5 })).toBe(4);
+    expect(R.custoMagia(f, { custo: 25 })).toBe(22);
+    expect(R.custoMagia(R.normalizar({}), { custo: 25 })).toBe(25);
+  });
+
+  it('a Canalização de Magma só vale na habilidade de Magma', () => {
+    const magma = { id: 'mg', nome: 'Magma', tipo: 'fusao', origens: ['fogo', 'terra'], valor: 5 };
+    const base = { id: 'm1', nome: 'Bola', custo: 3, dano: '1d4', pericias: 'Canalização mágica' };
+    const f = R.normalizar({ elementosCriados: [magma], magias: [{ ...base, elemento: 'mg' }, { ...base, id: 'm2', elemento: 'fogo' }] });
+    expect(R.acertoDaHabilidade(f, f.magias[0]!)?.valor).toBe(2);
+    expect(R.acertoDaHabilidade(f, f.magias[1]!)?.valor).toBe(0);
+    expect(R.somaDaRolagem(f, 'pericias', 'canalizacaoMagica')).toBe(0);
+  });
+
+  it('redução de dano e iniciativa vêm dos talentos', () => {
+    expect(R.reducaoDeDano(R.normalizar({ corpo: { vitalidade: 10 } }))).toBe(1);
+    expect(R.bonusDeIniciativa(R.normalizar({ corpo: { destreza: 2 }, mente: { onisciencia: 2 } }))).toBe(2);
   });
 });

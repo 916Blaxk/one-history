@@ -58,9 +58,11 @@ export function lerRolagem(d: R.DadosFicha, acao: string): { rotulo: string; nom
   if (tipo === 'arma' || tipo === 'dano') {
     const arma = d.arsenal.find(a => a.id === id);
     if (!arma) return null;
-    if (tipo === 'dano') return arma.dano.trim() ? { rotulo: rotuloDano(arma), nome: nomeDaArma(arma), expressao: arma.dano.trim(), livre: true } : null;
+    /* O dano já vem com os talentos: dado extra e soma. */
+    const dano = R.danoDaArma(d, arma);
+    if (tipo === 'dano') return dano ? { rotulo: rotuloDano(arma), nome: nomeDaArma(arma), expressao: dano, livre: true } : null;
     const { valor, vantagem } = R.ataqueDaArma(d, arma);
-    return { rotulo: rotuloAtaque(arma), nome: nomeDaArma(arma), expressao: expressaoDaRolagem(valor, vantagem), livre: false, dano: arma.dano.trim() || undefined };
+    return { rotulo: rotuloAtaque(arma), nome: nomeDaArma(arma), expressao: expressaoDaRolagem(valor, vantagem), livre: false, dano: dano || undefined };
   }
   const item = lerAcao(d, acao);
   return item && { rotulo: item.rotulo, nome: item.rotulo, expressao: expressaoDaRolagem(item.valor, item.vantagem), livre: false };
@@ -70,8 +72,8 @@ export function lerRolagem(d: R.DadosFicha, acao: string): { rotulo: string; nom
 export function lerHabilidade(d: R.DadosFicha, id: string): { rotulo: string; acerto?: string; dano?: string } | null {
   const m = d.magias.find(x => x.id === id);
   if (!m) return null;
-  const pericia = R.periciaDaHabilidade(m.pericias);
-  const acerto = pericia ? expressaoDaRolagem(R.somaDaRolagem(d, 'pericias', pericia), R.vantagemDaRolagem(d, 'pericias', pericia)) : undefined;
+  const a = R.acertoDaHabilidade(d, m);
+  const acerto = a ? expressaoDaRolagem(a.valor, a.vantagem) : undefined;
   return { rotulo: m.nome || 'Magia sem nome', acerto, dano: m.dano.trim() || undefined };
 }
 
@@ -106,7 +108,7 @@ function acoesDasArmas(d: R.DadosFicha): AcaoRolagem[] {
   return d.arsenal.flatMap(a => {
     const { valor, vantagem } = R.ataqueDaArma(d, a);
     const ataque = { id: `arma.${a.id}`, grupo: 'armas' as const, categoria: NOME_GRUPO.armas, rotulo: rotuloAtaque(a), valor, expressao: expressaoDaRolagem(valor, vantagem) };
-    const dano = a.dano.trim();
+    const dano = R.danoDaArma(d, a);
     return dano ? [ataque, { id: `dano.${a.id}`, grupo: 'armas' as const, categoria: NOME_GRUPO.armas, rotulo: rotuloDano(a), valor: 0, expressao: dano }] : [ataque];
   });
 }

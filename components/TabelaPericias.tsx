@@ -40,12 +40,12 @@ export default function TabelaPericias({ f, editandoLimites, aoMudarTreino, aoMu
       </div>
       <ul>
         {itens.map(([k, rotulo, desc]) => {
-          const treino = f.pericias[k]!, outros = f.periciasOutros[k] ?? 0, chave = R.chaveLimite('pericias', k), limite = f.limites[chave];
+          const treino = f.pericias[k]!, outros = f.periciasOutros[k] ?? 0, talentos = R.bonusDaPericia(f, k).soma, total = treino + outros + talentos, chave = R.chaveLimite('pericias', k), limite = f.limites[chave];
           const atributo = R.atributoDaPericia(f, k), padrao = R.ATRIBUTO_DA_PERICIA[k], vantagem = R.vantagemDaRolagem(f, 'pericias', k);
           const idCampo = `a-pericias-${k}`, limiteAtual = R.limiteDoItem(f, 'pericias', k)!, acima = treino > limiteAtual;
           return (
             <li className="pericia-linha" data-treinada={treino > 0} data-acima={acima} key={k}>
-              <button type="button" className="pericia-rolar" title={`Rolar ${vantagem ? `${vantagem + 1}d20, fica o maior,` : 'd20'} + ${treino + outros}`} aria-label={`Rolar d20 mais ${rotulo}`} onClick={() => aoRolar(k)}><IconeD20 /></button>
+              <button type="button" className="pericia-rolar" title={`Rolar ${vantagem ? `${vantagem + 1}d20, fica o maior,` : 'd20'} + ${total}`} aria-label={`Rolar d20 mais ${rotulo}`} onClick={() => aoRolar(k)}><IconeD20 /></button>
               <label className="pericia-nome" htmlFor={idCampo} title={desc}>{rotulo}{(limite !== undefined || acima) && !editandoLimites && <small>Máx. {limiteAtual}</small>}</label>
               {/* O atributo é escolha livre do jogador. O padrão continua marcado na lista, para voltar a ele. */}
               <span className="pericia-dados" data-vantagem={vantagem > 0} data-trocado={atributo !== padrao} title={atributo ? `${NOME_ATRIBUTO[atributo]}: ${vantagem} de vantagem (1 a cada ${R.PONTOS_POR_VANTAGEM} pontos)` : 'Sem atributo definido'}>
@@ -55,7 +55,8 @@ export default function TabelaPericias({ f, editandoLimites, aoMudarTreino, aoMu
                 </select>
                 {vantagem > 0 && ` +${vantagem}`}
               </span>
-              <span className="pericia-bonus" aria-label={`Bônus de ${rotulo}: ${treino + outros}`}>( {treino + outros} )</span>
+              {/* O bônus dos talentos soma aqui, mas não tem campo: vem das árvores, e não do treino. */}
+              <span className="pericia-bonus" data-talento={talentos > 0} aria-label={`Bônus de ${rotulo}: ${total}`} title={talentos ? `Treino ${treino} + outros ${outros} + talentos ${talentos}` : undefined}>( {total} )</span>
               <CampoNumero id={idCampo} min={0} valor={treino} aoMudar={v => aoMudarTreino(k, v)} />
               <CampoNumero aria-label={`Outros de ${rotulo}`} min={0} valor={outros} aoMudar={v => aoMudarOutros(k, v)} />
               {editandoLimites && (

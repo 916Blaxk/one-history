@@ -254,7 +254,7 @@ export default function EditorFicha({ f, ed, chat }: {
   );
   /* Bônus e limites são correções do mestre, raras durante o jogo: só aparecem no modo de ajustes. */
   const soAjustes = (no: React.ReactNode) => (editandoLimites ? no : null);
-  const talentosColetados = R.talentosDaFicha(f).size;
+  const talentosColetados = R.talentosDaFicha(f).size, manaTalentos = R.manaDosTalentos(f), reducao = R.reducaoDeDano(f);
   const abas = [
     ['armas', `Armas (${f.arsenal.length})`], ['pericias', 'Perícias'], ['magias', `Habilidades (${f.magias.length})`], ['habilidades', `Talentos (${f.habilidades.length + talentosColetados})`],
     ['arvore', 'Árvore'], ['inventario', 'Inventário'], ['notas', 'Notas'],
@@ -329,7 +329,7 @@ export default function EditorFicha({ f, ed, chat }: {
         <aside className="col-cena" data-parte="cena" aria-label="Em cena">
           {medidor('vidaAtual', 'Vida', 'cor-vida', f.vidaAtual, vm, `15 + vitalidade ${f.corpo.vitalidade} × 2${parcelaAjuste(f.ajustes.vida)} = ${vm}`, soAjustes(campoBonus('vida', 'vida')))}
           {medidor('manaAtual', 'Mana', 'cor-mana', f.manaAtual, mm,
-            `30 + determinação ${f.mente.onipotencia} × ${R.MULTIPLICADOR_MANA}${bonus.mana ? ` + núcleo ${bonus.mana}` : ''}${parcelaAjuste(f.ajustes.mana)} = ${base}${f.manaPerdida ? `, menos ${f.manaPerdida} perdida = ${mm}` : ''}`,
+            `30 + determinação ${f.mente.onipotencia} × ${R.MULTIPLICADOR_MANA}${bonus.mana ? ` + núcleo ${bonus.mana}` : ''}${manaTalentos ? ` + talentos ${manaTalentos}` : ''}${parcelaAjuste(f.ajustes.mana)} = ${base}${f.manaPerdida ? `, menos ${f.manaPerdida} perdida = ${mm}` : ''}`,
             <>
               {soAjustes(campoBonus('mana', 'mana'))}
               {/* A perda vem do fim de cena. O campo só aparece quando há perda, ou para corrigir no modo de ajustes. */}
@@ -341,6 +341,8 @@ export default function EditorFicha({ f, ed, chat }: {
               )}
             </>)}
 
+          {/* A redução não entra em rolagem: é o número que o mestre desconta do dano físico recebido. */}
+          {reducao > 0 && <p className="reducao-dano">Redução de dano físico <b>{reducao}</b> <small>dos talentos</small></p>}
           <div className="fadiga-bloco">
             <div className="fadiga-topo">
               <label className="medidor-rot" htmlFor="v-fadiga">Fadiga mental</label>
@@ -446,7 +448,7 @@ export default function EditorFicha({ f, ed, chat }: {
               {R.GRUPOS.armas.map(i => linhaAttr('armas', i))}
             </div>
             <Armas
-              armas={f.arsenal} ataque={a => { const { valor, vantagem } = R.ataqueDaArma(f, a); return expressaoDaRolagem(valor, vantagem); }}
+              armas={f.arsenal} ataque={a => { const { valor, vantagem } = R.ataqueDaArma(f, a); return expressaoDaRolagem(valor, vantagem); }} dano={a => R.danoDaArma(f, a)}
               aoMudar={arsenal => ed.definir({ ...f, arsenal }, { arsenal })}
               aoAtacar={a => rolar({ atributo: `arma.${a.id}` }, a.nome || undefined, a.dano.trim() !== '')} aoRolarDano={a => rolar({ atributo: `dano.${a.id}` }, a.nome ? `Dano: ${a.nome}` : undefined)}
             />

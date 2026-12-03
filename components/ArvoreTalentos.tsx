@@ -2,9 +2,17 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import * as R from '@/lib/regras';
-import { ARVORES, NOME_REQUISITO, TALENTO_POR_ID, TALENTOS, type Arvore, type ChaveRequisito, type Talento } from '@/lib/talentos';
+import { ARVORES, EFEITOS_POR_ID, NOME_REQUISITO, TALENTO_POR_ID, TALENTOS, descreverEfeito, type Arvore, type ChaveRequisito, type Talento } from '@/lib/talentos';
 
 type BaseFicha = Parameters<typeof R.talentosDaFicha>[0];
+
+const NOME_PERICIA = new Map(R.GRUPOS.pericias.map(([k, rotulo]) => [k as string, rotulo as string]));
+/* Diz se o bônus já entra sozinho nas rolagens, ou se depende da cena e fica com a mesa. */
+function Aplicacao({ t }: { t: Talento }) {
+  const efeitos = EFEITOS_POR_ID.get(t.id);
+  if (!efeitos) return <p className="talento-aplicacao">Situacional: aplique na cena, quando valer.</p>;
+  return <p className="talento-aplicacao automatico">Já soma na ficha: {efeitos.map(e => descreverEfeito(e, k => NOME_PERICIA.get(k) ?? k)).join('; ')}.</p>;
+}
 
 const RAIO = 26, PASSO_X = 78, PASSO_Y = 86, MARGEM_ESQ = 70, MARGEM_TOPO = 64, ENTRE_COLUNAS = 34;
 const HEXAGONO = Array.from({ length: 6 }, (_, i) => {
@@ -130,6 +138,7 @@ function Detalhe({ t, f, coletados, aoFechar }: { t: Talento; f: BaseFicha; cole
         {anterior && <li className={coletados.has(anterior.id) ? 'ok' : ''}>Talento anterior: {anterior.nome}</li>}
       </ul>
       <p className="arvore-texto">{t.texto}</p>
+      <Aplicacao t={t} />
     </div>
   );
 }
@@ -155,7 +164,7 @@ export function TalentosColetados({ f }: { f: BaseFicha }) {
                     <button type="button" className="magia-nome" aria-expanded={aberto}
                       onClick={() => setAbertos(s => { const n = new Set(s); if (!n.delete(t.id)) n.add(t.id); return n; })}>{t.nome}</button>
                   </div>
-                  {aberto && <p className="magia-corpo magia-descricao">{t.texto}</p>}
+                  {aberto && <div className="magia-corpo"><p className="magia-descricao">{t.texto}</p><Aplicacao t={t} /></div>}
                 </li>
               );
             })}

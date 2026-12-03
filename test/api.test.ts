@@ -186,10 +186,10 @@ describe('fichas', () => {
     const a = await novaConta();
     const f = await novaFicha(a.c, { mente: { onipotencia: 7 }, fadiga: 80 });
     const { ficha } = (await a.c('POST', `/api/fichas/${f.id}/encerrar-cena`)).corpo;
-    expect(ficha.manaPerdida).toBe(8); // 20% de 44, para baixo
-    expect(ficha.registro[0].txt).toMatch(/−8 de mana total/);
+    expect(ficha.manaPerdida).toBe(10); // 20% de 54 (44 + 10 de Núcleo Expandido), para baixo
+    expect(ficha.registro[0].txt).toMatch(/−10 de mana total/);
     const relida = (await a.c('GET', `/api/fichas/${f.id}`)).corpo.ficha;
-    expect(relida.manaPerdida).toBe(8);
+    expect(relida.manaPerdida).toBe(10);
   });
 });
 
@@ -639,21 +639,34 @@ describe('armas', () => {
     const ataque = (await a.c('POST', `/api/fichas/${f.id}/rolar`, { atributo: 'arma.espada' })).corpo.rolagem;
     expect(ataque.rotulo).toBe('Ataque com Espada');
     expect(ataque.det).toMatch(/^2d20, fica o maior \(\d+, \d+\) \+ 3$/);
-    /* O ataque já traz o dano: acerto à esquerda, dano à direita, numa rolagem só. */
-    expect(ataque.dano.det).toMatch(/^1d8 \(\d\) \+ 2$/);
-    expect(ataque.dano.total).toBeGreaterThanOrEqual(3);
-    expect(ataque.dano.total).toBeLessThanOrEqual(10);
+    /* O ataque já traz o dano: acerto à esquerda, dano à direita, numa rolagem só.
+       15 de Tração coleta Força Bruta: o +2 dela soma no +2 da arma. */
+    expect(ataque.dano.det).toMatch(/^1d8 \(\d\) \+ 4$/);
+    expect(ataque.dano.total).toBeGreaterThanOrEqual(5);
+    expect(ataque.dano.total).toBeLessThanOrEqual(12);
     const noChat = (await a.c('GET', `/api/fichas/${f.id}/chat`)).corpo.mensagens.find((m: { id: string }) => m.id === ataque.id);
     expect(noChat.dano).toEqual(ataque.dano);
     /* Dano digitado errado não deixa o ataque sair pela metade. */
     expect((await a.c('POST', `/api/fichas/${f.id}/rolar`, { atributo: 'arma.pau' })).status).toBe(400);
     const dano = (await a.c('POST', `/api/fichas/${f.id}/rolar`, { atributo: 'dano.espada' })).corpo.rolagem;
     expect(dano.rotulo).toBe('Dano de Espada');
-    expect(dano.det).toMatch(/^1d8 \(\d\) \+ 2$/);
+    expect(dano.det).toMatch(/^1d8 \(\d\) \+ 4$/);
     expect((await a.c('POST', `/api/fichas/${f.id}/rolar`, { atributo: 'dano.pau' })).status).toBe(400);
     expect((await a.c('POST', `/api/fichas/${f.id}/rolar`, { atributo: 'arma.nao-existe' })).status).toBe(400);
     const resumo = (await a.c('GET', `/api/fichas/${f.id}/resumo`)).corpo;
     expect(resumo.acoes.filter((x: { categoria: string }) => x.categoria === 'Armas').map((x: { id: string }) => x.id)).toEqual(['arma.espada', 'dano.espada', 'arma.pau', 'dano.pau']);
+  });
+});
+
+describe('talentos', () => {
+  it('o +2 de Controle Corporal sai na rolagem de Acrobacia feita no servidor', async () => {
+    const a = await novaConta('Acrobata');
+    const f = await novaFicha(a.c, { pericias: { acrobacia: 3 } });
+    const sem = (await a.c('POST', `/api/fichas/${f.id}/rolar`, { atributo: 'pericias.acrobacia' })).corpo.rolagem;
+    expect(sem.det).toMatch(/^d20 \(\d+\) \+ 3$/);
+    await a.c('PATCH', `/api/fichas/${f.id}`, { corpo: { destreza: 1 } });
+    const com = (await a.c('POST', `/api/fichas/${f.id}/rolar`, { atributo: 'pericias.acrobacia' })).corpo.rolagem;
+    expect(com.det).toMatch(/^d20 \(\d+\) \+ 5$/);
   });
 });
 

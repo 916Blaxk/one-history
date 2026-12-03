@@ -398,3 +398,74 @@ const pesadas = arvore('pesadas', 'Armas Pesadas', '#ffb48a', 'pesadas', false, 
 export const ARVORES: readonly Arvore[] = [tracao, destreza, vitalidade, genialidade, determinacao, encanto, leves, medias, pesadas, fogo, vento, magma];
 export const TALENTOS: readonly Talento[] = ARVORES.flatMap(a => a.talentos);
 export const TALENTO_POR_ID: ReadonlyMap<string, Talento> = new Map(TALENTOS.map(t => [t.id, t]));
+
+/* O que o talento muda de fato nas rolagens e na ficha. Só entra aqui o bônus que vale sempre, ou no uso principal
+   da perícia. O que depende da cena (contra quem, com que arma na mão, depois de qual ação) fica no texto, para a mesa aplicar.
+   `canalizacao` vale só na habilidade do elemento; o dano vale em toda arma, ou só na categoria indicada. */
+export type CategoriaDoEfeito = 'leve' | 'media' | 'pesada';
+export type Efeito =
+  | { tipo: 'pericia'; chave: string; soma?: number; vantagem?: number }
+  | { tipo: 'canalizacao'; elemento: 'vento' | 'magma'; soma: number }
+  | { tipo: 'ataque'; categoria: CategoriaDoEfeito; soma: number }
+  | { tipo: 'dano'; categoria?: CategoriaDoEfeito; soma?: number; dados?: number }
+  | { tipo: 'mana'; soma: number }
+  | { tipo: 'reducaoDano'; soma: number }
+  | { tipo: 'iniciativa'; soma: number }
+  | { tipo: 'economiaMana' };
+
+const pericia = (chave: string, soma: number): Efeito => ({ tipo: 'pericia', chave, soma });
+/* O documento fala em Manipulação e Persuasão, que não são perícias do sistema: valem Enganação e Negociação. */
+const MOVIMENTO = ['acrobacia', 'escalada', 'natacao', 'corrida', 'equilibrio'];
+
+/* [id, nome conferido no teste, efeitos]. O nome evita que uma linha nova numa árvore desloque o efeito para outro talento. */
+export const EFEITOS: readonly (readonly [string, string, readonly Efeito[]])[] = [
+  ['tracao-1', 'Força Bruta', [{ tipo: 'dano', soma: 2 }]],
+  ['tracao-31', 'Potência Física', [{ tipo: 'dano', dados: 1 }]],
+  ['destreza-1', 'Controle Corporal', [pericia('acrobacia', 2)]],
+  ['destreza-2', 'Reação Instintiva', [{ tipo: 'iniciativa', soma: 2 }]],
+  ['destreza-4', 'Passos Leves', [pericia('furtividade', 2)]],
+  ['destreza-17', 'Dança das Lâminas', [{ tipo: 'dano', categoria: 'leve', dados: 1 }]],
+  ['vitalidade-14', 'Pele Endurecida', [{ tipo: 'reducaoDano', soma: 1 }]],
+  ['vitalidade-21', 'Resistência Aprimorada', [{ tipo: 'reducaoDano', soma: 2 }]],
+  ['vitalidade-28', 'Resistência Inabalável', [{ tipo: 'reducaoDano', soma: 3 }]],
+  ['vitalidade-29', 'Sobrevivente Nato', [{ tipo: 'pericia', chave: 'sobrevivencia', vantagem: 1 }]],
+  ['vitalidade-33', 'Resistência Absoluta', [{ tipo: 'reducaoDano', soma: 5 }]],
+  ['genialidade-4', 'Economia Energética', [{ tipo: 'economiaMana' }]],
+  ['determinacao-1', 'Núcleo Expandido', [{ tipo: 'mana', soma: 10 }]],
+  ['determinacao-7', 'Reserva Desenvolvida', [{ tipo: 'mana', soma: 20 }]],
+  ['determinacao-11', 'Núcleo Excepcional', [{ tipo: 'mana', soma: 30 }]],
+  ['encanto-1', 'Manipulador', [pericia('enganacao', 2)]],
+  ['encanto-5', 'Mentira Descarada', [pericia('enganacao', 3)]],
+  ['encanto-13', 'Negociador Nato', [pericia('negociacao', 3)]],
+  ['encanto-14', 'Atuação Perfeita', [pericia('atuacao', 3)]],
+  ['leves-1', 'Ataque Relâmpago', [{ tipo: 'ataque', categoria: 'leve', soma: 2 }]],
+  ['medias-1', 'Domínio da Arma', [{ tipo: 'ataque', categoria: 'media', soma: 2 }]],
+  ['pesadas-1', 'Golpe Poderoso', [{ tipo: 'dano', categoria: 'pesada', soma: 2 }]],
+  ['fogo-4', 'Manipulação Ígnea', [pericia('canalizacaoMagica', 2)]],
+  ['fogo-23', 'Domínio das Chamas', [pericia('canalizacaoMagica', 5)]],
+  ['vento-2', 'Passo Leve', [pericia('acrobacia', 2), pericia('furtividade', 2)]],
+  ['vento-3', 'Sensibilidade ao Vento', [pericia('percepcao', 2)]],
+  ['vento-4', 'Manipulação de Correntes', [{ tipo: 'canalizacao', elemento: 'vento', soma: 2 }]],
+  ['vento-11', 'Corrida Aerodinâmica', MOVIMENTO.map(k => pericia(k, 2))],
+  ['vento-12', 'Percepção Aerodinâmica', [pericia('percepcao', 3)]],
+  ['vento-16', 'Múltiplas Correntes', [{ tipo: 'canalizacao', elemento: 'vento', soma: 3 }]],
+  ['magma-4', 'Controle Vulcânico', [{ tipo: 'canalizacao', elemento: 'magma', soma: 2 }]],
+  ['magma-15', 'Manipulação Simultânea', [{ tipo: 'canalizacao', elemento: 'magma', soma: 3 }]],
+  ['magma-19', 'Domínio Vulcânico', [{ tipo: 'canalizacao', elemento: 'magma', soma: 5 }]],
+];
+export const EFEITOS_POR_ID: ReadonlyMap<string, readonly Efeito[]> = new Map(EFEITOS.map(([id, , e]) => [id, e]));
+
+const NOME_CATEGORIA: Record<CategoriaDoEfeito, string> = { leve: 'armas leves', media: 'armas médias', pesada: 'armas pesadas' };
+/* Texto curto para a tela: diz o que a ficha já soma sozinha. `nomePericia` vem de quem chama, para não importar `regras.ts`. */
+export function descreverEfeito(e: Efeito, nomePericia: (chave: string) => string): string {
+  switch (e.tipo) {
+    case 'pericia': return [e.soma && `+${e.soma}`, e.vantagem && `+${e.vantagem} de vantagem`].filter(Boolean).join(' e ') + ` em ${nomePericia(e.chave)}`;
+    case 'canalizacao': return `+${e.soma} em Canalização mágica nas habilidades de ${e.elemento === 'vento' ? 'Vento' : 'Magma'}`;
+    case 'ataque': return `+${e.soma} no ataque com ${NOME_CATEGORIA[e.categoria]}`;
+    case 'dano': return [e.soma && `+${e.soma}`, e.dados && `+${e.dados} dado`].filter(Boolean).join(' e ') + ` no dano ${e.categoria ? `de ${NOME_CATEGORIA[e.categoria]}` : 'das armas'}`;
+    case 'mana': return `+${e.soma} de mana máxima`;
+    case 'reducaoDano': return `+${e.soma} de redução de dano físico`;
+    case 'iniciativa': return `+${e.soma} na iniciativa`;
+    case 'economiaMana': return '10% a menos no custo das habilidades (no mínimo 1 de desconto)';
+  }
+}

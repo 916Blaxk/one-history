@@ -1507,4 +1507,9 @@ html[data-tema="dourado"]{--vida:#e8263f;--vida-2:#ff6a7d;--mana:#3b6fe0;--mana-
 .talentos-coletados{display:grid;gap:6px}
 /* Trilhas `auto` crescem até o conteúdo: o mapa da árvore só rola por dentro se a coluna tiver largura fixa. */
 .col-abas,#painel-arvore,.arvore-talentos{grid-template-columns:minmax(0,1fr)}
+.talento-aplicacao{margin:8px 0 0;font-size:13px;font-style:italic;color:var(--text-muted)}
+.talento-aplicacao.automatico{font-style:normal;color:#18c94f}
+.reducao-dano{margin:0;display:flex;align-items:baseline;gap:8px;font-size:14px;color:var(--text-muted)}
+.reducao-dano b{font-size:18px;color:var(--text)}
+.pericia-bonus[data-talento="true"]{color:#18c94f}
 .talentos-grupo .subtitulo-grupo{color:color-mix(in srgb,var(--cor-arvore) 80%,var(--text))}

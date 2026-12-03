@@ -1,5 +1,5 @@
 /* Regras do sistema ONE HISTORY. Roda no navegador e no servidor. */
-import { TALENTOS, type ChaveRequisito, type Talento } from './talentos';
+import { EFEITOS_POR_ID, TALENTOS, type CategoriaDoEfeito, type ChaveRequisito, type Efeito, type Talento } from './talentos';
 
 export const PERICIAS: readonly { categoria: string; itens: readonly (readonly [string, string, string])[] }[] = [
   { categoria: 'Combate', itens: [['combate', 'Combate', 'Lutar com armas e técnicas de combate.'], ['lutaDesarmada', 'Luta desarmada', 'Atacar e se defender sem armas.'], ['esquiva', 'Esquiva', 'Sair do caminho de um ataque ou perigo.'], ['aparar', 'Aparar', 'Bloquear ou desviar um golpe com arma ou escudo.'], ['arremesso', 'Arremesso', 'Lançar objetos e armas de arremesso com precisão.'], ['bloqueio', 'Bloqueio', 'Firmar a postura e segurar um golpe com o corpo, a arma ou o escudo.']] },
@@ -130,7 +130,7 @@ export interface DadosFicha {
 }
 
 type BaseVida = Pick<DadosFicha, 'corpo' | 'ajustes'>;
-type BaseMana = Pick<DadosFicha, 'mente' | 'manaPerdida' | 'nucleo' | 'ajustes'>;
+type BaseMana = BaseTalentos & Pick<DadosFicha, 'manaPerdida' | 'nucleo' | 'ajustes'>;
 
 /* Cada estágio soma ao que os anteriores já deram. Fichas gravadas antes do núcleo não têm o campo e ficam no primeiro estágio. */
 export function bonusNucleo(estagioNucleo: number | undefined) {
@@ -162,23 +162,34 @@ export const somaDosPontos = (pontos: number) => Math.floor(pontos / 3);
 export const atributoDaPericia = (f: Partial<Pick<DadosFicha, 'periciasAtributo'>>, chave: string): AtributoPericia | undefined =>
   f.periciasAtributo?.[chave] ?? ATRIBUTO_DA_PERICIA[chave];
 /* Regra do criador do sistema. A perícia usa os pontos do atributo dela, e Sorte não tem atributo. */
-export function vantagemDaRolagem(f: Pick<DadosFicha, 'corpo' | 'mente' | 'elementos' | 'armas'> & Partial<Pick<DadosFicha, 'periciasAtributo'>>, grupo: Grupo, chave: string) {
+export function vantagemDaRolagem(f: BaseTalentos & Partial<Pick<DadosFicha, 'periciasAtributo'>>, grupo: Grupo, chave: string) {
   if (grupo !== 'pericias') return vantagemDosPontos(f[grupo][chave] ?? 0);
   const atributo = atributoDaPericia(f, chave);
-  return atributo ? vantagemDosPontos(f.corpo[atributo] ?? f.mente[atributo] ?? 0) : 0;
+  return (atributo ? vantagemDosPontos(f.corpo[atributo] ?? f.mente[atributo] ?? 0) : 0) + bonusDaPericia(f, chave).vantagem;
 }
 /* Atributo é bruto: dá vantagem, mas o valor dele não soma no resultado, nem na rolagem dele mesmo. */
-export function somaDaRolagem(f: Pick<DadosFicha, 'elementos' | 'armas' | 'pericias' | 'periciasOutros'>, grupo: Grupo, chave: string) {
+export function somaDaRolagem(f: BaseTalentos & Pick<DadosFicha, 'pericias' | 'periciasOutros'>, grupo: Grupo, chave: string) {
   if (grupo === 'corpo' || grupo === 'mente') return 0;
-  if (grupo === 'pericias') return f.pericias[chave]! + (f.periciasOutros[chave] ?? 0);
+  if (grupo === 'pericias') return f.pericias[chave]! + (f.periciasOutros[chave] ?? 0) + bonusDaPericia(f, chave).soma;
   return somaDosPontos(f[grupo][chave] ?? 0);
 }
 /* Regra do sistema: arma leve bate com Destreza, pesada com Tração, e a média com o que o jogador escolher. */
 export const atributoDaArma = (a: Pick<Arma, 'categoria' | 'atributo'>): AtributoArma =>
   a.categoria === 'leve' ? 'destreza' : a.categoria === 'pesada' ? 'tracao' : a.atributo;
 /* O ataque é a perícia Combate: soma os pontos dela, e a vantagem vem do atributo da arma. */
-export function ataqueDaArma(f: Pick<DadosFicha, 'corpo' | 'pericias' | 'periciasOutros'>, a: Pick<Arma, 'categoria' | 'atributo'>) {
-  return { valor: (f.pericias.combate ?? 0) + (f.periciasOutros.combate ?? 0), vantagem: vantagemDosPontos(f.corpo[atributoDaArma(a)] ?? 0) };
+export function ataqueDaArma(f: BaseTalentos & Pick<DadosFicha, 'pericias' | 'periciasOutros'>, a: Pick<Arma, 'categoria' | 'atributo'>) {
+  return { valor: (f.pericias.combate ?? 0) + (f.periciasOutros.combate ?? 0) + bonusDeAtaque(f, a.categoria), vantagem: vantagemDosPontos(f.corpo[atributoDaArma(a)] ?? 0) };
+}
+/* O dano da arma é texto livre. O dado extra dos talentos entra no primeiro grupo de dados ("1d6+2" vira "2d6+2"),
+   que é o dado da arma; a soma vai no fim. Dano sem dado só ganha a soma. */
+export function danoDaArma(f: BaseTalentos, a: Pick<Arma, 'categoria' | 'dano'>) {
+  const base = a.dano.trim();
+  if (!base) return '';
+  const vale = (e: Efeito) => e.tipo === 'dano' && (!e.categoria || e.categoria === a.categoria);
+  const dados = somaDosEfeitos(f, e => (vale(e) && e.tipo === 'dano' ? e.dados ?? 0 : 0));
+  const soma = somaDosEfeitos(f, e => (vale(e) && e.tipo === 'dano' ? e.soma ?? 0 : 0));
+  const comDados = dados ? base.replace(/(\d*)\s*[dD]\s*(\d+)/, (_, n: string, lados: string) => `${(Number(n) || 1) + dados}d${lados}`) : base;
+  return soma ? `${comDados}+${soma}` : comDados;
 }
 /* O campo Perícias da habilidade é texto livre ("Canalização mágica, Combate"). O acerto usa a primeira
    perícia do sistema que aparece nele; acento e maiúscula não contam, porque cada um digita de um jeito. */
@@ -195,8 +206,9 @@ export function periciaDaHabilidade(texto: string): string | null {
 /* Talento não gasta ponto: a ficha cumpre os requisitos e coleta. Magma não é elemento base, então vale o elemento criado com esse nome. */
 type BaseTalentos = Pick<DadosFicha, 'corpo' | 'mente' | 'armas' | 'elementos' | 'elementosCriados'>;
 export function valorDoRequisito(f: BaseTalentos, chave: ChaveRequisito): number {
-  if (chave === 'magma') return Math.max(0, ...f.elementosCriados.filter(e => semAcento(e.nome) === 'magma').map(e => e.valor));
-  return f.corpo[chave] ?? f.mente[chave] ?? f.armas[chave] ?? f.elementos[chave] ?? 0;
+  /* Ficha gravada antes de um grupo existir pode chegar sem ele: a mana dela não pode quebrar por causa dos talentos. */
+  if (chave === 'magma') return Math.max(0, ...(f.elementosCriados ?? []).filter(e => semAcento(e.nome) === 'magma').map(e => e.valor));
+  return f.corpo?.[chave] ?? f.mente?.[chave] ?? f.armas?.[chave] ?? f.elementos?.[chave] ?? 0;
 }
 export const requisitosCumpridos = (f: BaseTalentos, t: Pick<Talento, 'requisitos'>) =>
   (Object.entries(t.requisitos) as [ChaveRequisito, number][]).every(([k, v]) => valorDoRequisito(f, k) >= v);
@@ -207,13 +219,44 @@ export function talentosDaFicha(f: BaseTalentos): Set<string> {
   return coletados;
 }
 
+/* Os efeitos dos talentos coletados. Recalcula dos atributos, e não de `f.talentos`, para a tela acompanhar a edição antes de salvar. */
+export const efeitosDaFicha = (f: BaseTalentos): Efeito[] => [...talentosDaFicha(f)].flatMap(id => EFEITOS_POR_ID.get(id) ?? []);
+const somaDosEfeitos = (f: BaseTalentos, valor: (e: Efeito) => number) => efeitosDaFicha(f).reduce((soma, e) => soma + valor(e), 0);
+export function bonusDaPericia(f: BaseTalentos, chave: string) {
+  let soma = 0, vantagem = 0;
+  for (const e of efeitosDaFicha(f)) if (e.tipo === 'pericia' && e.chave === chave) { soma += e.soma ?? 0; vantagem += e.vantagem ?? 0; }
+  return { soma, vantagem };
+}
+/* Magma não é elemento base: a habilidade é de Magma quando o elemento dela é o criado com esse nome. */
+function elementoDoEfeito(f: BaseTalentos, elemento: string) {
+  if (elemento === 'vento') return 'vento';
+  return f.elementosCriados.some(e => e.id === elemento && semAcento(e.nome) === 'magma') ? 'magma' : null;
+}
+export const bonusDeCanalizacao = (f: BaseTalentos, elemento: string) =>
+  somaDosEfeitos(f, e => (e.tipo === 'canalizacao' && e.elemento === elementoDoEfeito(f, elemento) ? e.soma : 0));
+export const bonusDeAtaque = (f: BaseTalentos, categoria: CategoriaDoEfeito) => somaDosEfeitos(f, e => (e.tipo === 'ataque' && e.categoria === categoria ? e.soma : 0));
+export const manaDosTalentos = (f: BaseTalentos) => somaDosEfeitos(f, e => (e.tipo === 'mana' ? e.soma : 0));
+export const reducaoDeDano = (f: BaseTalentos) => somaDosEfeitos(f, e => (e.tipo === 'reducaoDano' ? e.soma : 0));
+export const bonusDeIniciativa = (f: BaseTalentos) => somaDosEfeitos(f, e => (e.tipo === 'iniciativa' ? e.soma : 0));
+/* "Reduz em 10% o custo (arredondado para cima, mínimo 1)": o desconto é 10% para cima, e nunca menos de 1. */
+const descontoDosTalentos = (f: BaseTalentos, custo: number) => (efeitosDaFicha(f).some(e => e.tipo === 'economiaMana') ? Math.max(1, Math.ceil(custo / 10)) : 0);
+
+/* O acerto da habilidade é a perícia escrita nela. A Canalização mágica ganha ainda o bônus do elemento da habilidade. */
+export function acertoDaHabilidade(f: DadosFicha, m: Pick<Magia, 'pericias' | 'elemento'>) {
+  const pericia = periciaDaHabilidade(m.pericias);
+  if (!pericia) return null;
+  const extra = pericia === 'canalizacaoMagica' ? bonusDeCanalizacao(f, m.elemento) : 0;
+  return { valor: somaDaRolagem(f, 'pericias', pericia) + extra, vantagem: vantagemDaRolagem(f, 'pericias', pericia) };
+}
+
 /* O gasto universal do núcleo desconta do custo de toda magia, sem deixar o custo negativo. */
-export const custoMagia = (f: Pick<DadosFicha, 'nucleo'>, m: Pick<Magia, 'custo'>) => Math.max(0, m.custo - bonusNucleo(f.nucleo).gasto);
+export const custoMagia = (f: BaseTalentos & Pick<DadosFicha, 'nucleo'>, m: Pick<Magia, 'custo'>) =>
+  Math.max(0, m.custo - bonusNucleo(f.nucleo).gasto - descontoDosTalentos(f, m.custo));
 
 /* O ajuste fica por cima da fórmula: subir atributo continua valendo. Fichas antigas não têm `ajustes`. */
 export const vidaMax = (f: BaseVida) => Math.max(0, 15 + f.corpo.vitalidade * 2 + (f.ajustes?.vida ?? 0));
 /* Todo arredondamento do sistema é para baixo. O 1e-9 evita que 10 × 2,3 vire 22,999… e perca um ponto. */
-export const manaBase = (f: Omit<BaseMana, 'manaPerdida'>) => Math.floor(30 + f.mente.onipotencia * MULTIPLICADOR_MANA + 1e-9) + bonusNucleo(f.nucleo).mana + (f.ajustes?.mana ?? 0);
+export const manaBase = (f: Omit<BaseMana, 'manaPerdida'>) => Math.floor(30 + f.mente.onipotencia * MULTIPLICADOR_MANA + 1e-9) + bonusNucleo(f.nucleo).mana + manaDosTalentos(f) + (f.ajustes?.mana ?? 0);
 export const manaMax = (f: BaseMana) => Math.max(0, manaBase(f) - f.manaPerdida);
 
 export function estagio(pct: number): Estagio {

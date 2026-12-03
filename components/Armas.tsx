@@ -7,8 +7,9 @@ const novoId = () => `a${Date.now().toString(36)}${Math.random().toString(36).sl
 const NOME_ATRIBUTO: Record<R.AtributoArma, string> = { destreza: 'Destreza', tracao: 'Tração' };
 
 /* A aba de armas da ficha. O ataque é a perícia Combate, com a vantagem do atributo da arma. */
-export default function Armas({ armas, ataque, aoMudar, aoAtacar, aoRolarDano }: {
-  armas: R.Arma[]; ataque: (a: R.Arma) => string;
+export default function Armas({ armas, ataque, dano, aoMudar, aoAtacar, aoRolarDano }: {
+  /* `dano` já vem com os talentos: o campo guarda o dano da arma, e a linha mostra o que vai rolar. */
+  armas: R.Arma[]; ataque: (a: R.Arma) => string; dano: (a: R.Arma) => string;
   aoMudar: (armas: R.Arma[]) => void; aoAtacar: (a: R.Arma) => void; aoRolarDano: (a: R.Arma) => void;
 }) {
   const [abertas, setAbertas] = useState<ReadonlySet<string>>(new Set());
@@ -46,7 +47,7 @@ export default function Armas({ armas, ataque, aoMudar, aoAtacar, aoRolarDano }:
                   {nome}
                   <small>{categoria} · {NOME_ATRIBUTO[R.atributoDaArma(a)]}</small>
                 </button>
-                <span className="magia-custo">Ataque: <b>{ataque(a)}</b>{a.dano && <small>Dano: <b>{a.dano}</b></small>}</span>
+                <span className="magia-custo">Ataque: <b>{ataque(a)}</b>{a.dano && <small>Dano: <b>{dano(a)}</b></small>}</span>
                 <span className="arma-botoes">
                   <button type="button" className="rolar" aria-label={`Atacar com ${nome}`} onClick={() => aoAtacar(a)}>Atacar</button>
                   {a.dano.trim() && <button type="button" className="rolar" aria-label={`Rolar dano de ${nome}`} onClick={() => aoRolarDano(a)}>Dano</button>}
