@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Axe, Camera, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Crop, Droplets, Feather, Flame, HeartPulse, LayoutGrid, Mountain, Sword, Trash2, Wind, X, type LucideIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import AjusteFoto, { arquivoDeDataUrl, fotoDaTela } from '@/components/AjusteFoto';
+import type { Ativacao } from '@/lib/resumoFicha';
 import ArvoreTalentos, { TalentosColetados } from '@/components/ArvoreTalentos';
 import Armas from '@/components/Armas';
 import { ChatFlutuante } from '@/components/Chat';
@@ -128,6 +129,7 @@ export default function EditorFicha({ f, ed, chat }: {
     const fadiga = R.inteiro(v, 0, 100);
     ed.definir({ ...f, fadiga }, { fadiga });
   };
+  const [ativado, setAtivado] = useState<(Ativacao & { nome: string }) | null>(null);
   function conjurar(m: R.Magia) {
     const custo = R.custoMagia(f, m), nome = m.nome || 'Magia sem nome';
     if (custo > f.manaAtual) { toast.error(`Mana insuficiente: ${nome} custa ${custo} e a ficha tem ${f.manaAtual}.`); return; }
@@ -142,11 +144,14 @@ export default function EditorFicha({ f, ed, chat }: {
      `comDano`: o cartão já abre com dois números, acerto e dano. */
   function rolar(corpo: { atributo?: string; magia?: string; lados?: number; bonus?: number }, rotulo?: string, comDano = false) {
     /* O cartão aparece no clique; com o chat aberto, o resultado já aparece nele. */
+    /* O talento ativado vale uma vez, e o dado avulso não o gasta. */
+    const comAtivado = !corpo.lados && ativado ? { ...corpo, ativado } : corpo;
+    if (comAtivado !== corpo) setAtivado(null);
     void chat.rolar({ rotulo: rotulo ?? (corpo.lados ? `d${corpo.lados}` : 'Rolando…'), lados: corpo.lados, popup: !chat.aberto, comDano }, async () => {
       /* Atributo, arma e magia usam o que está guardado no servidor (e a magia, a mana já gasta):
          salva antes o que ainda está pendente. Dado avulso não depende da ficha, então não espera. */
       if (!corpo.lados) await ed.salvarAgora();
-      return (await api<{ rolagem: Mensagem }>('POST', `${url}/rolar`, corpo)).rolagem;
+      return (await api<{ rolagem: Mensagem }>('POST', `${url}/rolar`, comAtivado)).rolagem;
     });
   }
   async function encerrarCena() {
@@ -418,6 +423,10 @@ export default function EditorFicha({ f, ed, chat }: {
               <button type="button" role="tab" key={id} id={`aba-${id}`} aria-controls={`painel-${id}`} aria-selected={aba === id} onClick={() => setAba(id)}>{rotulo}</button>
             ))}
           </div>
+          {ativado && (
+            <p className="reducao-dano" role="status">Ativado: <b>{ativado.nome}</b>, vale na próxima rolagem. Desconte a mana na ficha, se houver custo.{' '}
+              <button type="button" className="btn" onClick={() => setAtivado(null)}>Cancelar</button></p>
+          )}
           {/* Ficam montadas e só escondidas: trocar de aba não perde as armas e magias abertas. */}
           <div className="painel-aba" id="painel-pericias" role="tabpanel" aria-labelledby="aba-pericias" hidden={aba !== 'pericias'}>
             <div className="pericias-cab">
@@ -460,7 +469,7 @@ export default function EditorFicha({ f, ed, chat }: {
             />
           </div>
           <div className="painel-aba" id="painel-habilidades" role="tabpanel" aria-labelledby="aba-habilidades" hidden={aba !== 'habilidades'}>
-            <TalentosColetados f={f} />
+            <TalentosColetados f={f} aoAtivar={setAtivado} />
             <Habilidades habilidades={f.habilidades} aoMudar={habilidades => ed.definir({ ...f, habilidades }, { habilidades })} />
           </div>
           <div className="painel-aba" id="painel-arvore" role="tabpanel" aria-labelledby="aba-arvore" hidden={aba !== 'arvore'}>

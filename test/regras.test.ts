@@ -1,4 +1,4 @@
-import { acoesDeRolagem, expressaoDaRolagem, lerAcao, lerRolagem } from '../lib/resumoFicha';
+import { acoesDeRolagem, expressaoDaRolagem, lerAcao, lerRolagem, ativarNoTeste } from '../lib/resumoFicha';
 import { describe, expect, it } from 'vitest';
 import * as R from '../lib/regras';
 import { ARVORES, EFEITOS, TALENTO_POR_ID } from '../lib/talentos';
@@ -426,5 +426,14 @@ describe('efeitos dos talentos', () => {
   it('redução de dano e iniciativa vêm dos talentos', () => {
     expect(R.reducaoDeDano(R.normalizar({ corpo: { vitalidade: 10 } }))).toBe(1);
     expect(R.bonusDeIniciativa(R.normalizar({ corpo: { destreza: 2 }, mente: { onisciencia: 2 } }))).toBe(2);
+  });
+});
+
+describe('talento ativado', () => {
+  const a = { talento: 'x', soma: 2, vantagem: 1, danoDados: 1, danoSoma: 3 };
+  it('soma no teste e no dano da próxima rolagem', () => {
+    expect(ativarNoTeste('1d20', a)).toBe('2d20kh1+2');
+    expect(ativarNoTeste('2d20kh1+5', a)).toBe('3d20kh1+7');
+    expect(R.somarNoDano('1d8+1', a.danoDados, a.danoSoma)).toBe('2d8+1+3');
   });
 });

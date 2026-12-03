@@ -1,4 +1,5 @@
 /* Resumo leve da ficha usado na mesa: vida, mana, rolagens prontas e magias. Roda no navegador e no servidor. */
+import { TALENTO_POR_ID } from './talentos';
 import * as R from './regras';
 import type { DanoDaRolagem } from './tipos';
 
@@ -18,6 +19,25 @@ export function expressaoDaRolagem(valor: number, vantagem = 0) {
   const dados = vantagem > 0 ? `${vantagem + 1}d20kh1` : '1d20';
   if (valor > 0) return `${dados}+${valor}`;
   return valor < 0 ? `${dados}-${-valor}` : dados;
+}
+
+/* Talento situacional ligado pelo jogador: vale só na próxima rolagem. Os números são do jogador,
+   por isso o nome do talento vai no rótulo, para a mesa conferir. */
+export interface Ativacao { talento: string; soma: number; vantagem: number; danoDados: number; danoSoma: number }
+export function lerAtivacao(d: R.DadosFicha, v: unknown): (Ativacao & { nome: string }) | null {
+  const a = (v && typeof v === 'object' ? v : {}) as Partial<Ativacao>;
+  const talento = TALENTO_POR_ID.get(String(a.talento));
+  if (!talento || !R.talentosDaFicha(d).has(talento.id)) return null;
+  return {
+    talento: talento.id, nome: talento.nome,
+    soma: R.inteiro(a.soma ?? 0, 0, 99), vantagem: R.inteiro(a.vantagem ?? 0, 0, 3),
+    danoDados: R.inteiro(a.danoDados ?? 0, 0, 5), danoSoma: R.inteiro(a.danoSoma ?? 0, 0, 99),
+  };
+}
+/* Recebe a expressão que `expressaoDaRolagem` montou. */
+export function ativarNoTeste(expressao: string, a: Pick<Ativacao, 'soma' | 'vantagem'>) {
+  const [, dados, soma] = expressao.match(/^(?:(\d+)d20kh1|1d20)([+-]\d+)?$/) ?? [];
+  return expressaoDaRolagem(Number(soma ?? 0) + a.soma, Number(dados ?? 1) - 1 + a.vantagem);
 }
 
 /* Aceita só "grupo.item" que exista: o texto vem do navegador. */

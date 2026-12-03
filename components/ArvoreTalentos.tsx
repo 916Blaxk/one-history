@@ -2,6 +2,7 @@
 import { useMemo, useState, type KeyboardEvent } from 'react';
 import { X } from 'lucide-react';
 import * as R from '@/lib/regras';
+import type { Ativacao } from '@/lib/resumoFicha';
 import { ARVORES, EFEITOS_POR_ID, NOME_REQUISITO, TALENTO_POR_ID, TALENTOS, descreverEfeito, type Arvore, type ChaveRequisito, type Talento } from '@/lib/talentos';
 
 type BaseFicha = Parameters<typeof R.talentosDaFicha>[0];
@@ -143,8 +144,25 @@ function Detalhe({ t, f, coletados, aoFechar }: { t: Talento; f: BaseFicha; cole
   );
 }
 
+const CAMPOS_ATIVAR = [['soma', 'Bônus no teste', 99], ['vantagem', 'Vantagem', 3], ['danoDados', 'Dados de dano', 5], ['danoSoma', 'Bônus de dano', 99]] as const;
+/* O texto do talento diz o bônus: o jogador preenche e confirma. A mana ele desconta na própria ficha. */
+function Ativar({ t, aoAtivar }: { t: Talento; aoAtivar: (a: Ativacao & { nome: string }) => void }) {
+  const [v, setV] = useState({ soma: 0, vantagem: 0, danoDados: 0, danoSoma: 0 });
+  return (
+    <div className="magia-campos">
+      {CAMPOS_ATIVAR.map(([k, rotulo, max]) => (
+        <div className="campo" key={k}>
+          <label className="rotulo" htmlFor={`at-${t.id}-${k}`}>{rotulo}</label>
+          <input id={`at-${t.id}-${k}`} type="number" min={0} max={max} value={v[k]} onChange={ev => setV({ ...v, [k]: R.inteiro(ev.target.value, 0, max) })} />
+        </div>
+      ))}
+      <button type="button" className="btn" onClick={() => aoAtivar({ talento: t.id, nome: t.nome, ...v })}>Ativar</button>
+    </div>
+  );
+}
+
 /* Na aba Talentos: o registro do que a ficha já coletou nas árvores, por árvore. */
-export function TalentosColetados({ f }: { f: BaseFicha }) {
+export function TalentosColetados({ f, aoAtivar }: { f: BaseFicha; aoAtivar: (a: Ativacao & { nome: string }) => void }) {
   const coletados = useMemo(() => R.talentosDaFicha(f), [f]);
   const [abertos, setAbertos] = useState<ReadonlySet<string>>(new Set());
   const grupos = ARVORES.map(a => ({ a, lista: a.talentos.filter(t => coletados.has(t.id)) })).filter(g => g.lista.length);
@@ -164,7 +182,7 @@ export function TalentosColetados({ f }: { f: BaseFicha }) {
                     <button type="button" className="magia-nome" aria-expanded={aberto}
                       onClick={() => setAbertos(s => { const n = new Set(s); if (!n.delete(t.id)) n.add(t.id); return n; })}>{t.nome}</button>
                   </div>
-                  {aberto && <div className="magia-corpo"><p className="magia-descricao">{t.texto}</p><Aplicacao t={t} /></div>}
+                  {aberto && <div className="magia-corpo"><p className="magia-descricao">{t.texto}</p><Aplicacao t={t} />{!EFEITOS_POR_ID.has(t.id) && <Ativar t={t} aoAtivar={aoAtivar} />}</div>}
                 </li>
               );
             })}

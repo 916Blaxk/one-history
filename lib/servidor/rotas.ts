@@ -8,7 +8,7 @@ import { normalizarEnquadramento } from '../enquadramento';
 import { ehEstiloDado } from '../estilos';
 import { ehTema } from '../temaScript';
 import * as R from '../regras';
-import { acaoDeCombate, combateDaRolagem, danoDaRolagem, danoNoLimite, lerHabilidade, lerRolagem, resumoDaFicha } from '../resumoFicha';
+import { acaoDeCombate, ativarNoTeste, lerAtivacao, combateDaRolagem, danoDaRolagem, danoNoLimite, lerHabilidade, lerRolagem, resumoDaFicha } from '../resumoFicha';
 import { exclusivosDaConta, podeUsarEstilo, podeUsarRecurso } from './exclusivos';
 import type { DanoDaRolagem, Ficha, Mensagem, PaginaChat, Papel, ResumoFicha } from '../tipos';
 import { avisarMesa } from './barramento';
@@ -647,6 +647,10 @@ rota('POST', '/api/fichas/:id/rolar', async ctx => {
   let livre = false;
   let dano: DanoDaRolagem | null = null;
   let combate = false;
+  const ativado = ctx.corpo.ativado ? lerAtivacao(R.normalizar(f.dados), ctx.corpo.ativado) : null;
+  if (ctx.corpo.ativado && !ativado) throw new Erro(400, 'A ficha não tem esse talento.');
+  const noTeste = (e: string) => (ativado ? ativarNoTeste(e, ativado) : e);
+  const noDano = (e: string) => (ativado && e ? R.somarNoDano(e, ativado.danoDados, ativado.danoSoma) : e);
   if (ctx.corpo.atributo) {
     /* Valor e vantagem vêm do que está guardado na ficha: o navegador não escolhe o bônus. */
     const item = lerRolagem(R.normalizar(f.dados), String(ctx.corpo.atributo));
@@ -654,9 +658,10 @@ rota('POST', '/api/fichas/:id/rolar', async ctx => {
     rotulo = item.rotulo;
     livre = item.livre;
     combate = acaoDeCombate(String(ctx.corpo.atributo));
-    r = livre ? rolarDano(item.expressao, item.nome) : { expressao: item.expressao, detalhe: rollDice(item.expressao) };
+    const expressao = livre ? noDano(item.expressao) : noTeste(item.expressao);
+    r = livre ? rolarDano(expressao, item.nome) : { expressao, detalhe: rollDice(expressao) };
     /* Ataque com arma: o dano da arma sai junto, na mesma rolagem. */
-    if (item.dano) dano = danoJunto(item.dano, item.nome, r.detalhe);
+    if (item.dano) dano = danoJunto(noDano(item.dano), item.nome, r.detalhe);
   } else if (ctx.corpo.magia) {
     /* Acerto pela perícia e dano vêm da habilidade guardada: o navegador só diz qual conjurou. */
     const h = lerHabilidade(R.normalizar(f.dados), String(ctx.corpo.magia));
@@ -665,10 +670,11 @@ rota('POST', '/api/fichas/:id/rolar', async ctx => {
     /* Habilidade que causa dano é ataque; a que só tem acerto (cura, utilidade) não é combate. */
     combate = !!h.dano;
     if (h.acerto) {
-      r = { expressao: h.acerto, detalhe: rollDice(h.acerto) };
-      if (h.dano) dano = danoJunto(h.dano, rotulo, r.detalhe);
+      const acerto = noTeste(h.acerto);
+      r = { expressao: acerto, detalhe: rollDice(acerto) };
+      if (h.dano) dano = danoJunto(noDano(h.dano), rotulo, r.detalhe);
     } else {
-      r = rolarDano(h.dano ?? '', rotulo);
+      r = rolarDano(noDano(h.dano ?? ''), rotulo);
       livre = true;
     }
   } else {
@@ -676,6 +682,7 @@ rota('POST', '/api/fichas/:id/rolar', async ctx => {
     /* O dado puro do chat (d4 a d100) também ganha o raio no máximo: foi pedido junto com as de combate. */
     combate = true;
   }
+  if (ativado && (ctx.corpo.atributo || ctx.corpo.magia)) rotulo = `${rotulo} + ${ativado.nome}`;
   const [campanha] = f.campanhaId ? await db.select({ mestreId: campanhas.mestreId }).from(campanhas).where(eq(campanhas.id, f.campanhaId)) : [];
   /* Todos da mesa veem a rolagem: o nome, a foto e o id entregariam a ficha privada. */
   const det = livre ? textoDaRolagem(r.detalhe) : detalheRolagem(r.detalhe);

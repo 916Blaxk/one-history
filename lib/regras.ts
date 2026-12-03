@@ -188,6 +188,9 @@ export function danoDaArma(f: BaseTalentos, a: Pick<Arma, 'categoria' | 'dano' |
   const vale = (e: Efeito) => e.tipo === 'dano' && (!e.categoria || e.categoria === a.categoria) && !(e.corpoACorpo && a.arremesso);
   const dados = somaDosEfeitos(f, e => (vale(e) && e.tipo === 'dano' ? e.dados ?? 0 : 0));
   const soma = somaDosEfeitos(f, e => (vale(e) && e.tipo === 'dano' ? e.soma ?? 0 : 0));
+  return somarNoDano(base, dados, soma);
+}
+export function somarNoDano(base: string, dados: number, soma: number) {
   const comDados = dados ? base.replace(/(\d*)\s*[dD]\s*(\d+)/, (_, n: string, lados: string) => `${(Number(n) || 1) + dados}d${lados}`) : base;
   return soma ? `${comDados}+${soma}` : comDados;
 }

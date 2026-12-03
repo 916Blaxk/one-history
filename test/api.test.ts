@@ -543,6 +543,17 @@ describe('campanhas', () => {
     expect(rolagem.det).toMatch(/^d20 \(\d+\) \+ 10$/);
   });
 
+  it('talento ativado soma na rolagem e aparece no nome; talento que a ficha não tem é recusado', async () => {
+    const { c } = await novaConta('Ativador');
+    const f = await novaFicha(c, { corpo: { tracao: 5 } });
+    const url = `/api/fichas/${f.id}/rolar`;
+    const ativado = { talento: 'tracao-2', soma: 3, vantagem: 1 };
+    const { rolagem } = (await c('POST', url, { atributo: 'pericias.esquiva', ativado })).corpo;
+    expect(rolagem.det).toMatch(/^2d20, fica o maior \(\d+, \d+\) \+ 3$/);
+    expect(rolagem.rotulo).toMatch(/^Esquiva \+ /);
+    expect((await c('POST', url, { atributo: 'pericias.esquiva', ativado: { talento: 'tracao-31', soma: 3 } })).status).toBe(400);
+  });
+
   it('com 15 de Destreza, Esquiva rola 2 d20, fica o maior e soma só a perícia', async () => {
     const { c } = await novaConta('Vantagem');
     const f = await novaFicha(c, { corpo: { destreza: 15 } });
