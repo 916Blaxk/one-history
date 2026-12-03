@@ -83,6 +83,16 @@ test('mesa: mestre é GM, jogador usa a ficha, rola e a vida sincroniza nos dois
   await expect(mestre.locator('.chat-roll-label').last()).toHaveText('Destreza');
   await expect(mestre.locator('.dice-roll-expression').last()).toHaveText(/1d20/);
 
+  /* Talento situacional ativado pela mesa vale só na próxima rolagem. */
+  await jogador.locator('.mini-sheet-group summary', { hasText: 'Talentos' }).click();
+  await jogador.locator('.mini-sheet-talento summary').first().click();
+  await jogador.locator('.mini-sheet-talento[open]').getByLabel('Bônus no teste').fill('2');
+  await jogador.locator('.mini-sheet-talento[open]').getByRole('button', { name: 'Ativar' }).click();
+  await expect(jogador.locator('.mini-sheet-ativado')).toBeVisible();
+  await jogador.getByRole('button', { name: 'Rolar Destreza: 1d20' }).click();
+  await expect(jogador.locator('.chat-roll-label').last()).toHaveText(/^Destreza \+ /);
+  await expect(jogador.locator('.mini-sheet-ativado')).toHaveCount(0);
+
   /* Chat e rolagem por comando. */
   await jogador.getByLabel('Mensagem ou comando').fill('/r 2d20kh1+5');
   await jogador.getByLabel('Mensagem ou comando').press('Enter');

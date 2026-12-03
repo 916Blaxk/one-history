@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { ExternalLink, Search } from 'lucide-react'
 import useSWR from 'swr'
 import { api, buscar, mensagem, urlFoto } from '@/lib/cliente'
-import type { AcaoRolagem, ResumoDaFicha } from '@/lib/resumoFicha'
+import type { AcaoRolagem, Ativacao, ResumoDaFicha } from '@/lib/resumoFicha'
+import { Ativar } from '@/components/ArvoreTalentos'
 import type { DetalheCampanha } from '@/lib/tipos'
 import { postSheetRoll } from '@mesa/features/chat/post-roll'
 import { useRoomStore } from '@mesa/features/rooms/room-store'
@@ -59,6 +60,7 @@ function EscolherFicha({ tokenId, campanhaId }: { tokenId: string; campanhaId: s
 function FichaVinculada({ token, fichaId }: { token: Token; fichaId: string }) {
   const { data, error, mutate } = useSWR<ResumoDaFicha>(`/api/fichas/${fichaId}/resumo`, buscar, { shouldRetryOnError: false })
   const [busca, setBusca] = useState('')
+  const [ativado, setAtivado] = useState<(Ativacao & { nome: string }) | null>(null)
   const grupos = useMemo(() => {
     const termo = busca.trim().toLowerCase()
     const mapa = new Map<string, AcaoRolagem[]>()
@@ -93,8 +95,10 @@ function FichaVinculada({ token, fichaId }: { token: Token; fichaId: string }) {
     void agir(async () => {
       await api('PATCH', url, { manaAtual: mana - magia.custo })
       /* A rolagem gravada chega ao chat da mesa pelo barramento, como as de atributo. */
-      if (magia.dano.trim()) await api('POST', `${url}/rolar`, { magia: magia.id })
-      else avisar(`${nome}: −${magia.custo} de mana`)
+      if (magia.dano.trim()) {
+        await api('POST', `${url}/rolar`, { magia: magia.id, ativado: ativado ?? undefined })
+        setAtivado(null)
+      } else avisar(`${nome}: −${magia.custo} de mana`)
     })
   }
   function encerrarCena() {
@@ -138,6 +142,24 @@ function FichaVinculada({ token, fichaId }: { token: Token; fichaId: string }) {
         <span className="visually-hidden">Buscar rolagem</span>
         <input type="search" placeholder="Buscar rolagem" value={busca} onChange={(event) => setBusca(event.target.value)} />
       </label>
+      {ativado && (
+        <p className="mini-sheet-note mini-sheet-ativado" role="status">
+          Ativado: <b>{ativado.nome}</b>, vale na próxima rolagem. Desconte a mana na ficha, se houver custo.{' '}
+          <button type="button" className="mini-sheet-text-button" onClick={() => setAtivado(null)}>Cancelar</button>
+        </p>
+      )}
+      {data.talentos.length > 0 && (
+        <details className="mini-sheet-group">
+          <summary>Talentos</summary>
+          {data.talentos.map((talento) => (
+            <details className="mini-sheet-talento" key={talento.id}>
+              <summary>{talento.nome}</summary>
+              <p className="mini-sheet-note">{talento.texto}</p>
+              <Ativar t={talento} aoAtivar={setAtivado} />
+            </details>
+          ))}
+        </details>
+      )}
       {grupos.map(([categoria, acoes]) => (
         <details className="mini-sheet-group" key={categoria} open={Boolean(busca)}>
           <summary>{categoria}</summary>
@@ -147,7 +169,7 @@ function FichaVinculada({ token, fichaId }: { token: Token; fichaId: string }) {
                 <button
                   type="button"
                   aria-label={`Rolar ${acao.rotulo}: ${acao.expressao}`}
-                  onClick={() => postSheetRoll(fichaId, acao.id)}
+                  onClick={() => { postSheetRoll(fichaId, acao.id, ativado ?? undefined); setAtivado(null) }}
                 >
                   <span>{acao.rotulo}</span>
                   <b>{acao.expressao}</b>

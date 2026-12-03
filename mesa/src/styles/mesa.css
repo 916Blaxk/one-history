@@ -2443,3 +2443,13 @@ button:disabled {
     transition: none;
   }
 }
+
+.mini-sheet-talento .magia-campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mini-sheet-talento input {
+  width: 100%;
+}

@@ -146,7 +146,7 @@ function Detalhe({ t, f, coletados, aoFechar }: { t: Talento; f: BaseFicha; cole
 
 const CAMPOS_ATIVAR = [['soma', 'Bônus no teste', 99], ['vantagem', 'Vantagem', 3], ['danoDados', 'Dados de dano', 5], ['danoSoma', 'Bônus de dano', 99]] as const;
 /* O texto do talento diz o bônus: o jogador preenche e confirma. A mana ele desconta na própria ficha. */
-function Ativar({ t, aoAtivar }: { t: Talento; aoAtivar: (a: Ativacao & { nome: string }) => void }) {
+export function Ativar({ t, aoAtivar }: { t: Pick<Talento, 'id' | 'nome'>; aoAtivar: (a: Ativacao & { nome: string }) => void }) {
   const [v, setV] = useState({ soma: 0, vantagem: 0, danoDados: 0, danoSoma: 0 });
   return (
     <div className="magia-campos">

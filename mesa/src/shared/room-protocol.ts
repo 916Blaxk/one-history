@@ -1,3 +1,4 @@
+import type { Ativacao } from '../../../lib/resumoFicha'
 import type { ChatMessage } from '../features/chat/chat-types.js'
 import type {
   Token,
@@ -81,7 +82,7 @@ export type RoomCommand =
       }
     }
   | { type: 'chat:roll'; expression: string; label?: string }
-  | { type: 'ficha:rolar'; fichaId: string; acao: string }
+  | { type: 'ficha:rolar'; fichaId: string; acao: string; ativado?: Ativacao }
   | { type: 'biblioteca:salvar'; tokenId: string }
   | { type: 'biblioteca:colocar'; monstroId: string; x: number; y: number }
 

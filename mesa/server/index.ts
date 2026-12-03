@@ -17,7 +17,7 @@ import { CAMADA_MUNDO, MAX_NUMEROS_NEVOA, MAX_OPS_NEVOA, celulasParaOps, tamanho
 import * as R from '../../lib/regras'
 import type { ImagemMonstro } from '../../lib/servidor/schema'
 import { acertoCritico, rolarDanoDoAtaque } from '../../lib/critico'
-import { acaoDeCombate, danoNoLimite, expressaoDaRolagem, lerRolagem } from '../../lib/resumoFicha'
+import { acaoDeCombate, ativarRolagem, lerAtivacao, danoNoLimite, expressaoDaRolagem, lerRolagem } from '../../lib/resumoFicha'
 import { ouvirMesa, type EventoMesa } from '../../lib/servidor/barramento'
 import { alterarFicha, comDano, detalheRolagem, gravarRolagem, textoDaRolagem } from '../../lib/servidor/rotas'
 import { COOKIE, usuarioDoToken } from '../../lib/servidor/sessao'
@@ -169,7 +169,7 @@ const esquemaComando = z.discriminatedUnion('type', [
     }).refine((m) => m.type !== 'whisper' || Boolean(m.recipient?.trim())),
   }),
   z.object({ type: z.literal('chat:roll'), expression: z.string().max(120), label: z.unknown().refine(validRollLabel).optional() }),
-  z.object({ type: z.literal('ficha:rolar'), fichaId: idCurto, acao: z.string().max(60) }),
+  z.object({ type: z.literal('ficha:rolar'), fichaId: idCurto, acao: z.string().max(60), ativado: z.unknown().optional() }),
   z.object({ type: z.literal('biblioteca:salvar'), tokenId: idCurto }),
   z.object({ type: z.literal('biblioteca:colocar'), monstroId: idCurto, x: numero, y: numero }),
 ])
@@ -928,8 +928,11 @@ async function handleCommand(socket: TableSocket, room: RoomState, player: RoomP
       if (!can(player.role, 'chat:roll')) return deny(socket)
       const ficha = await lerFicha(message.fichaId)
       if (!ficha || ficha.campanhaId !== room.code || (player.role !== 'gm' && ficha.donoId !== player.id)) return deny(socket)
-      const item = lerRolagem(ficha.dados, message.acao)
-      if (!item) return deny(socket)
+      const base = lerRolagem(ficha.dados, message.acao)
+      if (!base) return deny(socket)
+      const ativado = message.ativado ? lerAtivacao(R.normalizar(ficha.dados), message.ativado) : null
+      if (message.ativado && !ativado) return deny(socket)
+      const item = ativado ? ativarRolagem(base, ativado) : base
       /* O bônus vem da ficha guardada: o navegador só diz qual atributo rolar. */
       const expression = item.expressao
       /* O dano da arma é texto digitado na ficha: pode não ser uma rolagem válida. */

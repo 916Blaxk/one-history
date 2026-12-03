@@ -753,6 +753,18 @@ describe('fichas na mesa', () => {
 });
 
 describe('rolagens e chat', () => {
+  it('talento ativado soma na rolagem pela mesa, e talento que a ficha não tem é recusado', async () => {
+    const { jogador, id, ficha } = await mesaCompleta();
+    await jogador.c('PATCH', `/api/fichas/${ficha.id}`, { corpo: { tracao: 5 } });
+    const j = await entrar(jogador, id);
+    j.comando({ type: 'ficha:rolar', fichaId: ficha.id, acao: 'pericias.esquiva', ativado: { talento: 'tracao-2', soma: 3, vantagem: 1 } });
+    const msg = (await ate(() => j.eventos.find(e => e.type === 'chat:message'))).message;
+    expect(msg.label).toMatch(/^Esquiva \+ /);
+    expect(msg.roll.expression).toBe('2d20kh1+3');
+    j.comando({ type: 'ficha:rolar', fichaId: ficha.id, acao: 'pericias.esquiva', ativado: { talento: 'tracao-31' } });
+    await ate(() => j.eventos.some(e => e.type === 'permission:error'));
+  });
+
   it('rolagem pela ficha usa o valor guardado, aparece para todos e no chat do site', async () => {
     const { mestre, jogador, colega, id, ficha } = await mesaCompleta();
     const j = await entrar(jogador, id);

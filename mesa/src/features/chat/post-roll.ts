@@ -1,3 +1,4 @@
+import type { Ativacao } from '@/lib/resumoFicha'
 import { useChatStore } from '@mesa/features/chat/chat-store'
 import { sendRoomCommand } from '@mesa/features/rooms/room-commands'
 
@@ -7,7 +8,7 @@ export function postRoll(expression: string, label?: string) {
   useChatStore.getState().requestOpen()
 }
 
-export function postSheetRoll(fichaId: string, acao: string) {
-  sendRoomCommand({ type: 'ficha:rolar', fichaId, acao })
+export function postSheetRoll(fichaId: string, acao: string, ativado?: Ativacao) {
+  sendRoomCommand({ type: 'ficha:rolar', fichaId, acao, ativado })
   useChatStore.getState().requestOpen()
 }

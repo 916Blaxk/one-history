@@ -1,5 +1,5 @@
 /* Resumo leve da ficha usado na mesa: vida, mana, rolagens prontas e magias. Roda no navegador e no servidor. */
-import { TALENTO_POR_ID } from './talentos';
+import { EFEITOS_POR_ID, TALENTO_POR_ID } from './talentos';
 import * as R from './regras';
 import type { DanoDaRolagem } from './tipos';
 
@@ -8,7 +8,7 @@ export interface Recurso { id: 'vida' | 'mana'; rotulo: string; atual: number; m
 export interface MagiaResumo { id: string; nome: string; elemento: string; custo: number; dano: string }
 export interface ResumoDaFicha {
   id: string; nome: string; atualizado: number; fotoV: number;
-  recursos: Recurso[]; acoes: AcaoRolagem[]; magias: MagiaResumo[]; fadiga: number;
+  recursos: Recurso[]; acoes: AcaoRolagem[]; magias: MagiaResumo[]; fadiga: number; talentos: { id: string; nome: string; texto: string }[];
 }
 
 const NOME_GRUPO: Record<R.Grupo, string> = { elementos: 'Elementos', armas: 'Armas', corpo: 'Corpo', mente: 'Mente', pericias: 'Perícias' };
@@ -39,6 +39,19 @@ export function ativarNoTeste(expressao: string, a: Pick<Ativacao, 'soma' | 'van
   const [, dados, soma] = expressao.match(/^(?:(\d+)d20kh1|1d20)([+-]\d+)?$/) ?? [];
   return expressaoDaRolagem(Number(soma ?? 0) + a.soma, Number(dados ?? 1) - 1 + a.vantagem);
 }
+
+/* O que o talento ativado muda numa rolagem pronta: o teste, o dano junto, ou a rolagem que é só dano. */
+export function ativarRolagem<T extends { rotulo: string; expressao: string; livre: boolean; dano?: string }>(item: T, a: Ativacao & { nome: string }): T {
+  const noDano = (e: string) => R.somarNoDano(e, a.danoDados, a.danoSoma);
+  return {
+    ...item, rotulo: `${item.rotulo} + ${a.nome}`,
+    expressao: item.livre ? noDano(item.expressao) : ativarNoTeste(item.expressao, a),
+    dano: item.dano && noDano(item.dano),
+  };
+}
+/* Talento coletado sem efeito automático: é o que o jogador pode ativar. */
+export const talentosAtivaveis = (d: R.DadosFicha) =>
+  [...R.talentosDaFicha(d)].filter(id => !EFEITOS_POR_ID.has(id)).map(id => { const { nome, texto } = TALENTO_POR_ID.get(id)!; return { id, nome, texto }; });
 
 /* Aceita só "grupo.item" que exista: o texto vem do navegador. */
 export function itemDaAcao(acao: string) {
@@ -165,5 +178,6 @@ export function resumoDaFicha(f: { id: string; dados: unknown; fotoV: number; at
     acoes: acoesDeRolagem(d),
     magias: d.magias.map(m => ({ id: m.id, nome: m.nome, elemento: m.elemento, custo: R.custoMagia(d, m), dano: m.dano })),
     fadiga: d.fadiga,
+    talentos: talentosAtivaveis(d),
   };
 }
