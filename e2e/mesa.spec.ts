@@ -68,10 +68,11 @@ test('ficha: vida e mana seguem as fórmulas, editar salva e sobrevive a recarre
   await p.locator('#a-corpo-tracao').press('Enter');
   await expect(p.getByText('15 + vitalidade 2 × 2 = 19')).toBeVisible();
 
+  /* Determinação 7 coleta um talento de +10 de mana máxima. */
   await p.locator('#a-mente-onipotencia').fill('7');
   await p.locator('#a-mente-onipotencia').press('Enter');
-  await expect(p.getByText(/30 \+ determinação 7 × 2 = 44/)).toBeVisible();
-  await expect(p.locator('#v-manaAtual')).toHaveValue('44');
+  await expect(p.getByText(/30 \+ determinação 7 × 2 \+ talentos 10 = 54/)).toBeVisible();
+  await expect(p.locator('#v-manaAtual')).toHaveValue('54');
 
   await p.getByRole('button', { name: '−5' }).first().click();
   await expect(p.locator('#v-vidaAtual')).toHaveValue('14');
@@ -86,16 +87,17 @@ test('ficha: vida e mana seguem as fórmulas, editar salva e sobrevive a recarre
 test('fadiga: encerrar cena reduz a mana total de vez e 100% esconde o nome', async ({ browser }) => {
   const p = await novaPessoa(browser, 'Bia');
   await criarFicha(p, 'Kael');
+  /* Determinação 7 coleta um talento de +10 de mana máxima. */
   await p.locator('#a-mente-onipotencia').fill('7');
   await p.locator('#a-mente-onipotencia').press('Enter');
-  await expect(p.locator('#v-manaAtual')).toHaveValue('44');
+  await expect(p.locator('#v-manaAtual')).toHaveValue('54');
 
   await p.getByRole('button', { name: /^80%/ }).click();
   await expect(p.locator('article.ficha')).toHaveAttribute('data-estagio', '80');
-  await p.getByRole('button', { name: 'Encerrar cena: −8 de mana total' }).click();
-  await expect(p.getByText(/menos 8 perdida = 36/)).toBeVisible();
-  await expect(p.locator('#v-manaAtual')).toHaveValue('36');
-  await expect(p.getByLabel('Mana total perdida para sempre')).toHaveValue('8');
+  await p.getByRole('button', { name: 'Encerrar cena: −10 de mana total' }).click();
+  await expect(p.getByText(/menos 10 perdida = 44/)).toBeVisible();
+  await expect(p.locator('#v-manaAtual')).toHaveValue('44');
+  await expect(p.getByLabel('Mana total perdida para sempre')).toHaveValue('10');
 
   await p.getByRole('button', { name: /^99%/ }).click();
   await expect(p.locator('.fenda')).toBeVisible();
@@ -108,7 +110,7 @@ test('fadiga: encerrar cena reduz a mana total de vez e 100% esconde o nome', as
   await expect(p.getByRole('heading', { name: 'Kael' })).toBeVisible();
   await p.getByLabel('Mana total perdida para sempre').fill('0');
   await p.getByLabel('Mana total perdida para sempre').press('Enter');
-  await expect(p.getByText(/= 44$/)).toBeVisible();
+  await expect(p.getByText(/= 54$/)).toBeVisible();
 });
 
 test('rolar atributo não soma o valor, e 15 pontos dão vantagem', async ({ browser }) => {
