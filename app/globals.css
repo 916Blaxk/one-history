@@ -1225,17 +1225,20 @@ html.tremor-raio .chat-flutuante,html.tremor-raio .chat-popup{animation:cn-tremo
 /* Os cartões tremem e crescem um pouco ao chegar: sem isto, a lista ganha uma barra de rolagem lateral por um instante. */
 .chat-lista{overflow-x:hidden}
 
-/* ---------- Vida e mana vivas ----------
-   Vida continua vermelha e mana continua azul, porque significam algo no jogo. O que muda com o tema
-   é a ponta do degradê: no vinho a vida puxa para o coral, no roxo a mana puxa para o violeta.
-   A barra é cor chapada e saturada; o reflexo branco de antes deixava as duas desbotadas. */
-html[data-tema="vinho"]{--vida:#e8324c;--vida-2:#ff8a7a;--mana:#5b7fd6;--mana-2:#a9c1ff}
-html[data-tema="pervinca"]{--vida:#ff4a6e;--vida-2:#ff9cb0;--mana:#2f7dff;--mana-2:#7fe0ff}
-html[data-tema="berinjela"]{--vida:#e8406a;--vida-2:#ff94b4;--mana:#5d78ff;--mana-2:#b39dff}
-html[data-tema="lilas"]{--vida:#ff4d7d;--vida-2:#ffa3bd;--mana:#7376ff;--mana-2:#c4b5ff}
-:root,html[data-tema="roxo"]{--vida:#ff3d6e;--vida-2:#ff8ab0;--mana:#5b6cff;--mana-2:#a98bff}
-html[data-tema="grafite"]{--vida:#ff3b3b;--vida-2:#ff8a3d;--mana:#2f7bff;--mana-2:#5fd0ff}
-html[data-tema="dourado"]{--vida:#e8263f;--vida-2:#ff6a7d;--mana:#3b6fe0;--mana-2:#7fc4ff}
+/* ---------- Vida, mana e fadiga de cada tema ----------
+   As barras saem da própria paleta: onde ela tem dois tons distintos, a mana fica com o tom claro
+   (creme no Vinho, amarelo no Grafite, ouro no Dourado) e a vida com o quente mais vivo que combina.
+   A régua de fadiga começa no tom calmo da paleta e termina no seu tom mais claro; o meio continua
+   amarelo, laranja e vermelho, porque é ali que a cor avisa o perigo. */
+html[data-tema="vinho"]{--vida:#c8364b;--vida-2:#f08a86;--mana:#C6B7A2;--mana-2:#F3ECE2;--e0:#C6B7A2;--e99:#e0466a;--e100:#F3ECE2}
+html[data-tema="pervinca"]{--vida:#e2557a;--vida-2:#ffb3c4;--mana:#7d8cc6;--mana-2:#CED8F2;--e0:#8F9DCC;--e99:#e0508a;--e100:#F5F8FF}
+html[data-tema="berinjela"]{--vida:#d93f6a;--vida-2:#ff9ab4;--mana:#8c74b8;--mana-2:#E2D8E4;--e0:#AD97B0;--e99:#e0327e;--e100:#E2D8E4}
+html[data-tema="lilas"]{--vida:#d9668f;--vida-2:#EBCED6;--mana:#8D73A8;--mana-2:#c9b3e3;--e0:#B39CCB;--e99:#d94f8a;--e100:#F7EEF2}
+:root,html[data-tema="roxo"]{--vida:#e0457f;--vida-2:#f7a6c8;--mana:#8a45b0;--mana-2:#d0a4e8;--e0:#b49dc4;--e99:#e0327e;--e100:#F5EBFA}
+html[data-tema="grafite"]{--vida:#ff4d3d;--vida-2:#ff9a5c;--mana:#DDAC0D;--mana-2:#F8DD1B;--e0:#86898B;--e99:#ff3b6b;--e100:#f1f2f3}
+html[data-tema="dourado"]{--vida:#c0442e;--vida-2:#ee9a72;--mana:#D4B06A;--mana-2:#F9E7B7;--e0:#a08c6a;--e99:#e0325a;--e100:#F9E7B7}
+/* Mana clara: o número continua branco, porque a barra vazia é escura, e ganha uma sombra mais larga para ler sobre o creme. */
+html:is([data-tema="vinho"],[data-tema="grafite"],[data-tema="dourado"]) .cor-mana .medidor-num{text-shadow:0 1px 3px #000,0 0 10px #000c}
 .cor-vida{--cor:var(--vida);--cor-2:var(--vida-2)}
 .cor-mana{--cor:var(--mana);--cor-2:var(--mana-2)}
 
